@@ -1,0 +1,74 @@
+/* =========================================================================
+   디자인 토큰 — 출처는 DESIGN_SYSTEM.md 참고
+   (F) Figma 값 그대로 · (A) Figma 원화에서 표본 추출 · (N) 신규 디자인
+   ========================================================================= */
+:root {
+  /* ---- 색: 밤 ---- */
+  --night-950: #081126;  /* (F) Ch02 배경 2:9 */
+  --night-900: #0c0e1c;  /* (F) 상단 그라디언트 7:2, 어둠 덮개 2:8, 버튼 글자 */
+  --night-880: #0d0f23;  /* (F) Ch02 현재 단계 원 24:3 */
+  --night-850: #0e1233;  /* (F) Ch05 배경 16:68 */
+  --night-veil: rgb(12 14 28 / 0.7); /* (F) Ch01 소개 덮개 14:48 */
+  --night-fade: rgb(59 59 66 / 0);   /* (F) 그라디언트 끝색 */
+
+  /* ---- 색: 자개(진주빛) ---- */
+  --pearl-50: #f5f5f5;   /* (F) 메뉴 영문 14:50 */
+  --pearl-100: #dfdede;  /* (F) 워드마크 1:11, 버튼 10:35 */
+  --pearl-200: #d9d9d9;  /* (F) 입력창 24:8 */
+  --pearl-glow: #d9d5cf; /* (F) Ch02 방사형 빛 중심 2:11 */
+  --pearl-mute: #737373; /* (F) 방사형 빛 끝 */
+  --ink-70: rgb(12 14 28 / 0.7); /* (F) 입력 안내문 24:11 */
+
+  /* ---- 색: 포인트 ---- */
+  --gold-400: #c9a062;   /* (A) 원화 조명의 금빛. 선, 강조에만 */
+  --gold-300: #dcc08e;   /* (N) gold-400을 밝힌 값. 어두운 배경 위 작은 글자 대비 확보 */
+  --azuki-600: #8e2b24;  /* (A) 매직트리 붉은 장식에서 추출. 팥 */
+  --azuki-400: #c4574b;  /* (N) 어두운 배경 위 팥색 글자 */
+
+  /* ---- 본문 색 (어두운 배경 기준, WCAG AA) ---- */
+  --text-strong: #f5f5f5;
+  --text: #dcdbe0;          /* #0c0e1c 위 13.9:1 */
+  --text-muted: #a9a8b6;    /* #0c0e1c 위 8.0:1 — 남색 기운을 섞은 회색 */
+  --line: rgb(223 222 222 / 0.18);
+
+  /* ---- 서체 (F) ---- */
+  --font-menu-ko: 'Nanum Myeongjo', 'Noto Serif KR', serif;
+  --font-menu-en: 'Roboto Mono', ui-monospace, monospace;
+  --font-wordmark: 'Irish Grover', 'Nanum Myeongjo', serif;
+  --font-story-en: 'Yaldevi', 'Noto Sans KR', sans-serif;
+  --font-story-ko: 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif;
+  --font-cta: 'Arapey', Georgia, serif;
+  --font-ui: 'Inter', 'Noto Sans KR', system-ui, sans-serif;
+  --font-body: 'Noto Sans KR', 'Inter', system-ui, sans-serif;
+
+  /* ---- 크기 단위: Figma 프레임(1920) 기준 1px ---- */
+  --u: calc(min(100vw, 2560px) / 1920);
+
+  /* ---- 간격 (rem) ---- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4.5rem;
+  --space-9: 7rem;
+  --gutter: clamp(1.25rem, calc(52 * var(--u)), 3.25rem); /* (F) 로고 x=52 */
+
+  /* ---- 모션 (CLAUDE.md 2.2) ---- */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --dur-press: 140ms;
+  --dur-ui: 220ms;
+  --dur-ui-out: 180ms;
+  --dur-panel: 400ms;
+  --dur-scene: 1200ms;
+
+  /* ---- 그림자 (F) ---- */
+  --shadow-wordmark: calc(11 * var(--u)) calc(4 * var(--u)) calc(4 * var(--u)) rgb(0 0 0 / 0.25);
+  --shadow-pill: 8px 3px 4px rgb(0 0 0 / 0.25);
+
+  color-scheme: dark;
+}

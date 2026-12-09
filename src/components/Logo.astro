@@ -1,0 +1,19 @@
+---
+/** Figma 8:5 로고 (132×80 @1920). 프레임 1에서는 흰색으로 쓰인다. */
+interface Props { class?: string }
+const { class: cls = '' } = Astro.props;
+---
+<a class={`logo ${cls}`} href="/" aria-label="에버랜드 동지의 밤 처음으로 (Everland home)">
+  <img src="/images/everland-logo-white.png" width="367" height="222" alt="" />
+</a>
+<style>
+  .logo {
+    display: block;
+    flex-shrink: 0;
+    width: clamp(84px, calc(132 * var(--u)), 132px);
+    border-radius: 6px;
+    transition: transform var(--dur-press) var(--ease-out);
+  }
+  .logo:active { transform: scale(0.97); }
+  .logo img { width: 100%; height: auto; aspect-ratio: 367 / 222; object-fit: contain; }
+</style>

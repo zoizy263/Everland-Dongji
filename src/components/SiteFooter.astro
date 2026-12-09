@@ -1,0 +1,40 @@
+---
+import { NAV, DISCLAIMER } from '../data/site';
+---
+<footer class="site-footer">
+  <div class="footer-inner">
+    <p class="footer-title" lang="ko">에버랜드 · 동지의 밤 <span lang="en">Everland · The Longest Night</span></p>
+    <nav aria-label="바닥글 메뉴 (Footer menu)">
+      <ul class="footer-nav">
+        <li><a href="/">동지의 밤</a></li>
+        {NAV.map((n) => <li><a href={n.href}>{n.ko}</a></li>)}
+      </ul>
+    </nav>
+    <div class="disclaimer">
+      <p lang="ko">{DISCLAIMER.ko}</p>
+      <p lang="en">{DISCLAIMER.en}</p>
+    </div>
+    <p class="privacy" lang="ko">
+      이 사이트에 적은 기억과 소망은 지금 보고 있는 브라우저 안에서만 쓰이며, 어디에도 전송하거나 저장하지 않습니다.
+      <span lang="en">What you write here stays in this browser tab. Nothing is sent or stored.</span>
+    </p>
+  </div>
+</footer>
+<style>
+  .site-footer {
+    border-top: 1px solid var(--line);
+    background: var(--night-900);
+    color: var(--text-muted);
+    font-size: 0.875rem;
+    padding: var(--space-8) var(--gutter) calc(var(--space-7) + env(safe-area-inset-bottom));
+  }
+  .footer-inner { display: grid; gap: var(--space-5); max-width: 72rem; }
+  .footer-title { font-family: var(--font-menu-ko); font-weight: 800; color: var(--text-strong); font-size: 1.125rem; }
+  .footer-title span { display: block; font-family: var(--font-menu-en); font-style: italic; font-weight: 400; font-size: 0.8125rem; color: var(--text-muted); margin-top: 0.25rem; }
+  .footer-nav { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); }
+  .footer-nav a { display: inline-block; padding-block: 0.6rem; color: var(--text); }
+  .disclaimer { display: grid; gap: var(--space-2); max-width: 70ch; }
+  .disclaimer p:first-child { color: var(--text); }
+  .privacy { max-width: 70ch; }
+  .privacy span { display: block; }
+</style>

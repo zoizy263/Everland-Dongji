@@ -1,0 +1,261 @@
+---
+/**
+ * Chapter 04 — 한국의 동지 풍습 · 신규 디자인 (Figma에 화면 없음, 사용자 확인 필요)
+ * 화면 성격: Read. 연출 없이 가독성 우선 (CLAUDE.md 11.1)
+ * 구성: 제목 → 항목 4개(왼쪽 제목 · 오른쪽 본문, 사이는 머리카락 선) → 밝아진 에버랜드 원화 띠 → 그 밖의 풍습 → 매직트리로
+ * 카드 나열을 쓰지 않는다. 항목마다 한국어 기본, 마우스 호버·포커스·탭으로 영어 (CLAUDE.md 10.2, 전환 단위: 항목)
+ */
+import Bi from '../Bi.astro';
+
+const entries = [
+  {
+    id: 'longest-night',
+    ko: { h: '동지, 가장 긴 밤', p: '동지는 24절기 가운데 스물두 번째 절기로, 일 년 중 밤이 가장 길고 낮이 가장 짧은 날입니다. 양력 12월 22일 무렵에 찾아옵니다. 이날을 지나면 낮이 다시 길어지기 때문에, 옛사람들은 동지를 해가 새로 태어나는 날로 여기고 ‘작은 설’이라 불렀습니다.' },
+    en: { h: 'Dongji, the Longest Night', p: 'Dongji is the 22nd of the 24 seasonal divisions of the traditional calendar: the day with the longest night and the shortest day of the year, around December 22. Because daylight grows longer again from this day, people welcomed it as the rebirth of the sun and called it the “Little New Year.”' },
+  },
+  {
+    id: 'patjuk',
+    ko: { h: '동지팥죽', p: '동짓날에는 붉은 팥을 곱게 쑤어 팥죽을 끓입니다. 찹쌀로 빚은 새알심을 넣고, 나이만큼 새알심을 먹으면 한 살을 더 먹는다고 했습니다. 동지가 음력 11월 초순에 드는 ‘애동지’에는 아이에게 좋지 않다고 하여 팥죽 대신 팥떡을 해 먹기도 했습니다.' },
+    en: { h: 'Red Bean Porridge', p: 'On Dongji, families cook patjuk, a porridge of red beans with small glutinous-rice balls called saealsim. Eating as many balls as your age was said to make you a year older. In years of “Aedongji,” when the day falls early in the eleventh lunar month, people made red bean rice cakes instead, believing the porridge was unlucky for children.' },
+  },
+  {
+    id: 'red-beans',
+    ko: { h: '붉은 팥의 액막이', p: '붉은색은 나쁜 기운을 쫓는 색으로 여겨졌습니다. 그래서 팥죽을 먹기 전에 대문과 담, 집 안 곳곳에 뿌려 한 해의 액운과 잡귀를 막았습니다. 앞 장에서 클릭으로 뿌린 팥이 바로 이 풍습에서 왔습니다.' },
+    en: { h: 'Red Beans Against Misfortune', p: 'Red was believed to drive evil away. Before eating, people sprinkled the porridge on gates, walls and corners of the house to keep misfortune and evil spirits out for the year ahead. The red beans you scattered in the last chapter come from this custom.' },
+  },
+  {
+    id: 'tiger',
+    ko: { h: '호랑이, 집을 지키는 수호신', p: '한국 민속에서 호랑이는 나쁜 기운을 물리치는 영험한 동물이었습니다. 새해가 되면 호랑이 그림을 대문에 붙여 집을 지켰고, 밤이 가장 긴 동짓날은 ‘호랑이 장가가는 날’이라고도 불렀습니다. 이 이야기에서는 에버랜드 사파리월드의 호랑이가 그 수호신 역할을 맡았습니다.' },
+    en: { h: 'The Tiger as Guardian', p: 'In Korean folklore the tiger is a powerful animal that keeps bad spirits away. At the new year, tiger paintings were hung on gates to protect the home, and Dongji, the longest night, was also called “the day the tiger takes a bride.” In this story, a tiger from Everland’s Safari World plays that guardian.' },
+  },
+];
+
+const more = [
+  { ko: ['동지헌말', '어른께 새 버선을 지어 드리며 오래 사시기를 빌었습니다.'], en: ['Dongji Heonmal', 'Making new cotton socks for elders, wishing them a long life.'] },
+  { ko: ['새해 달력', '새해 달력을 주고받으며 다가올 한 해를 준비했습니다.'], en: ['New-Year Calendars', 'Exchanging calendars for the coming year to prepare for it together.'] },
+];
+---
+<section class="ch04" id="ch04" aria-labelledby="ch04-title" data-chapter="4">
+  <header class="ch04-head bi-host" tabindex="0" data-bi-tap>
+    <h2 class="ch04-title" id="ch04-title">
+      <Bi ko="한국의 동지 풍습" en="Dongji Customs of Korea" />
+    </h2>
+    <Bi
+      as="p"
+      block
+      class="ch04-lede"
+      ko="호랑이와 붉은 팥은 그저 화면 속 효과가 아닙니다. 가장 긴 밤을 건너며 한 해의 액운을 씻어 내던 한국의 오래된 겨울 풍습입니다."
+      en="The tiger and the red beans are more than effects on a screen. They come from old Korean winter customs for crossing the longest night and washing away the year's misfortune."
+    />
+  </header>
+
+  <ol class="entries">
+    {entries.map((e) => (
+      <li class="entry bi-host" tabindex="0" data-bi-tap id={`custom-${e.id}`}>
+        <h3 class="entry-title"><Bi ko={e.ko.h} en={e.en.h} block /></h3>
+        <Bi as="p" block class="entry-body" ko={e.ko.p} en={e.en.p} />
+        {e.id === 'red-beans' && (
+          <div class="beans" aria-hidden="true">
+            {Array.from({ length: 9 }, (_, i) => <span style={`--r:${(i * 37) % 70 - 35}deg`}></span>)}
+          </div>
+        )}
+      </li>
+    ))}
+  </ol>
+
+  <figure class="band">
+    <img
+      src="/images/ch03-park-bright-1440.webp"
+      srcset="/images/ch03-park-bright-960.webp 960w, /images/ch03-park-bright-1440.webp 1440w, /images/ch03-park-bright-2172.webp 2172w"
+      sizes="100vw"
+      width="2172"
+      height="724"
+      alt="어둠이 걷힌 에버랜드. 자개빛으로 빛나는 회전목마와 보석나무, 다리 위를 지나는 기차."
+      loading="lazy"
+      decoding="async"
+    />
+    <figcaption class="bi-host" tabindex="0" data-bi-tap>
+      <Bi ko="어둠이 걷힌 뒤의 에버랜드" en="Everland after the darkness lifts" />
+    </figcaption>
+  </figure>
+
+  <div class="more bi-host" tabindex="0" data-bi-tap>
+    <h3 class="more-title"><Bi ko="그 밖의 동지 풍습" en="More Dongji Customs" /></h3>
+    <dl>
+      {more.map((m) => (
+        <div class="more-row">
+          <dt><Bi ko={m.ko[0]} en={m.en[0]} block /></dt>
+          <dd><Bi ko={m.ko[1]} en={m.en[1]} block /></dd>
+        </div>
+      ))}
+    </dl>
+  </div>
+
+  <div class="to-tree">
+    <p class="bi-host" tabindex="0" data-bi-tap>
+      <Bi
+        block
+        ko="어둠을 걷어 낸 오늘 밤, 이제 새해의 소망을 매직트리에 걸 차례입니다."
+        en="With the darkness cleared tonight, it is time to hang your wish for the new year on the Magic Tree."
+      />
+    </p>
+    <a class="pill" href="#ch05">매직트리로 가기 <span aria-hidden="true">→</span></a>
+  </div>
+</section>
+
+<style>
+  .ch04 {
+    position: relative;
+    padding: calc(max(160 * var(--u), 6rem)) 0 calc(max(160 * var(--u), 6rem));
+    background:
+      radial-gradient(80% 40% at 100% 0%, rgb(201 160 98 / 0.07), transparent 70%),
+      var(--night-900);
+    color: var(--text);
+  }
+  .bi-host { border-radius: 6px; }
+
+  .ch04-head {
+    display: grid;
+    gap: var(--space-5);
+    padding-inline: var(--gutter);
+    max-width: calc(90rem + 2 * var(--gutter));
+  }
+  .ch04-title {
+    font-family: var(--font-menu-ko);
+    font-weight: 800;
+    font-size: clamp(2.25rem, calc(96 * var(--u)), 6rem);
+    line-height: 1.08;
+    letter-spacing: -0.035em;
+    color: var(--text-strong);
+  }
+  .ch04-title :global([lang='en']) { font-family: var(--font-story-en); font-weight: 600; letter-spacing: -0.03em; }
+  .ch04-head :global(.ch04-lede) {
+    max-width: 34em;
+    font-size: clamp(1.0625rem, calc(24 * var(--u)), 1.5rem);
+    line-height: 1.7;
+    word-break: keep-all;
+  }
+
+  /* ---- 항목: 왼쪽 제목, 오른쪽 본문 ---- */
+  .entries {
+    margin-top: calc(max(120 * var(--u), 4rem));
+    padding-inline: var(--gutter);
+    max-width: calc(90rem + 2 * var(--gutter));
+  }
+  .entry {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: var(--space-4) var(--space-7);
+    padding-block: clamp(2rem, calc(64 * var(--u)), 4rem);
+    border-top: 1px solid var(--line);
+  }
+  .entry:last-child { border-bottom: 1px solid var(--line); }
+  .entry-title {
+    font-family: var(--font-menu-ko);
+    font-weight: 800;
+    font-size: clamp(1.5rem, calc(44 * var(--u)), 2.75rem);
+    line-height: 1.2;
+    letter-spacing: -0.03em;
+    color: var(--text-strong);
+    word-break: keep-all;
+  }
+  .entry-title :global([lang='en']) { font-family: var(--font-story-en); font-weight: 600; letter-spacing: -0.02em; }
+  .entry :global(.entry-body) {
+    max-width: 62ch;
+    font-size: clamp(1rem, calc(19 * var(--u)), 1.1875rem);
+    line-height: 1.85;
+    word-break: keep-all;
+  }
+  .entry :global(.entry-body [lang='en']) { font-family: var(--font-ui); line-height: 1.7; }
+
+  .beans {
+    grid-column: 2;
+    display: flex;
+    gap: 0.6rem;
+    margin-top: var(--space-2);
+  }
+  /* 팥 낟알: 붉은 타원 + 흰 눈(배꼽). 장식 */
+  .beans span {
+    position: relative;
+    width: 18px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--azuki-600);
+    rotate: var(--r);
+  }
+  .beans span::after {
+    content: '';
+    position: absolute;
+    left: 6px;
+    top: 2px;
+    width: 6px;
+    height: 2px;
+    border-radius: 1px;
+    background: rgb(245 245 245 / 0.7);
+  }
+
+  @media (max-width: 820px) {
+    .entry { grid-template-columns: minmax(0, 1fr); }
+    .beans { grid-column: 1; }
+  }
+
+  /* ---- 원화 띠 ---- */
+  .band { margin: calc(max(140 * var(--u), 4.5rem)) 0 0; }
+  .band img {
+    width: 100%;
+    height: clamp(14rem, 42vw, 46rem);
+    object-fit: cover;
+    object-position: 40% 60%;
+  }
+  .band figcaption {
+    margin: var(--space-3) var(--gutter) 0;
+    font-size: 0.875rem;
+    color: var(--text-muted);
+    width: fit-content;
+  }
+
+  /* ---- 그 밖의 풍습 ---- */
+  .more {
+    margin: calc(max(120 * var(--u), 4rem)) var(--gutter) 0;
+    max-width: 90rem;
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: var(--space-5) var(--space-7);
+  }
+  .more-title {
+    font-family: var(--font-menu-ko);
+    font-weight: 700;
+    font-size: clamp(1.25rem, calc(30 * var(--u)), 1.875rem);
+    color: var(--text-strong);
+    letter-spacing: -0.02em;
+  }
+  .more dl { display: grid; gap: var(--space-5); }
+  .more-row { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: var(--space-4); }
+  .more dt { font-weight: 700; color: var(--gold-300); }
+  .more dd { max-width: 50ch; line-height: 1.7; }
+  @media (max-width: 820px) {
+    .more { grid-template-columns: minmax(0, 1fr); }
+    .more-row { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+  }
+
+  /* ---- 매직트리로 ---- */
+  .to-tree {
+    margin: calc(max(160 * var(--u), 5rem)) auto 0;
+    padding-inline: var(--gutter);
+    display: grid;
+    justify-items: center;
+    gap: var(--space-6);
+    text-align: center;
+  }
+  .to-tree p {
+    max-width: 26em;
+    font-family: var(--font-menu-ko);
+    font-weight: 700;
+    font-size: clamp(1.25rem, calc(34 * var(--u)), 2.125rem);
+    line-height: 1.5;
+    color: var(--text-strong);
+    word-break: keep-all;
+  }
+  .to-tree p :global([lang='en']) { font-family: var(--font-story-en); font-weight: 600; }
+  .to-tree .pill { font-size: clamp(1.0625rem, calc(26 * var(--u)), 1.625rem); font-family: var(--font-body); font-style: normal; font-weight: 500; }
+</style>

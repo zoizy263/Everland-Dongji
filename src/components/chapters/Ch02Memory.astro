@@ -1,0 +1,208 @@
+---
+/**
+ * Chapter 02 — 내려놓고 싶은 기억 · Figma 프레임 4 (1:13)
+ * - 원 3개(24:3/4/6)를 3단계 입력 표시로 쓴다. 한 단계에 기억 하나.
+ * - 안내문은 Figma에 영문만 있다. 한국어를 기본으로 두고 마우스·포커스·탭으로 영문 전환 (CLAUDE.md 10.2).
+ * - 입력값은 이 탭의 메모리에만 둔다. 전송·저장하지 않는다.
+ * - 버튼(내려놓기, 건너뛰기)은 Figma에 없어 신규 디자인. Figma 10:35 알약 버튼 문법을 따른다.
+ */
+import Bi from '../Bi.astro';
+---
+<section class="ch02" id="ch02" aria-labelledby="ch02-title" data-chapter="2">
+  <div class="glow" aria-hidden="true"></div>
+  <h2 class="visually-hidden" id="ch02-title">내려놓고 싶은 기억 (Memories to Let Go)</h2>
+
+  <form class="memory-form" data-memory-form novalidate>
+    <ol class="steps" aria-label="입력 단계 (Steps)">
+      <li class="step is-current" data-step-dot><span class="visually-hidden">1단계</span></li>
+      <li class="step" data-step-dot><span class="visually-hidden">2단계</span></li>
+      <li class="step" data-step-dot><span class="visually-hidden">3단계</span></li>
+    </ol>
+    <p class="visually-hidden" aria-live="polite" data-step-status>3단계 중 1단계</p>
+
+    <label class="prompt bi-host" for="memory-input" data-bi-tap>
+      <Bi
+        block
+        ko="한 해 동안 겪었던 부정적인 기억, 불안, 걱정을 적어 주세요."
+        en="Please write down the negative memories, anxieties, and worries you experienced during the year."
+      />
+    </label>
+
+    <div class="field">
+      <input
+        class="field-input"
+        id="memory-input"
+        name="memory"
+        type="text"
+        maxlength="120"
+        autocomplete="off"
+        enterkeyhint="done"
+        placeholder="내용을 입력해 주세요."
+        aria-describedby="memory-help memory-error"
+        data-memory-input
+      />
+    </div>
+    <p class="help" id="memory-help">
+      적은 내용은 다음 장면의 어둠이 되었다가 사라집니다. 어디에도 저장되지 않습니다.
+      <span lang="en">Your words become the darkness in the next scene, then vanish. Nothing is saved.</span>
+    </p>
+    <p class="error" id="memory-error" role="alert" data-memory-error hidden>
+      한 줄이라도 적어 주세요. 적고 싶지 않다면 ‘건너뛰기’를 눌러 주세요.
+      <span lang="en">Write at least one line, or choose Skip.</span>
+    </p>
+
+    <div class="actions">
+      <button class="pill submit" type="submit" data-memory-submit>
+        <span data-submit-label>내려놓기</span><span aria-hidden="true">→</span>
+      </button>
+      <button class="text-button finish" type="button" data-memory-finish hidden>여기까지 내려놓기</button>
+      <button class="text-button skip" type="button" data-memory-skip>건너뛰기 <span lang="en">Skip</span></button>
+    </div>
+
+    <ul class="written" aria-label="적은 기억 (Written)" data-memory-list></ul>
+  </form>
+</section>
+
+<style>
+  .ch02 {
+    position: relative;
+    min-height: 100svh;
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    /* Figma 24:3 원의 y=343에 맞춘다 */
+    padding: max(calc(343 * var(--u)), 7rem) var(--gutter) var(--space-8);
+    background: var(--night-950); /* Figma 2:9 */
+    overflow: hidden;
+    isolation: isolate;
+    color: var(--night-900);
+  }
+  /* Figma 2:11 — 2444×1274 타원, #D9D5CF → #737373(0) 방사형 */
+  .glow {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: calc(2444 * var(--u));
+    height: calc(1274 * var(--u));
+    min-width: 160vw;
+    min-height: 120svh;
+    translate: -50% -50%;
+    z-index: -1;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, var(--pearl-glow), rgb(115 115 115 / 0));
+  }
+
+  .memory-form {
+    display: grid;
+    justify-items: center;
+    width: min(100%, calc(1113 * var(--u)), 1113px);
+    min-width: min(100%, 40rem);
+  }
+
+  /* ---- 단계 원: 102px, 간격 85px ---- */
+  .steps { display: flex; gap: clamp(1.5rem, calc(85 * var(--u)), 85px); }
+  .step {
+    width: clamp(36px, calc(102 * var(--u)), 102px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--pearl-200);
+    transition: background-color var(--dur-panel) ease;
+  }
+  .step.is-current,
+  .step.is-done { background: var(--night-880); }
+
+  .prompt {
+    margin-top: clamp(1.5rem, calc(44 * var(--u)), 44px);
+    width: min(100%, calc(1103 * var(--u)));
+    min-width: min(100%, 36rem);
+    text-align: center;
+    font-family: var(--font-ui);
+    font-size: clamp(1.0625rem, calc(32 * var(--u)), 2rem);
+    line-height: 1.25;
+    color: var(--night-900);
+    word-break: keep-all;
+    border-radius: 6px;
+    cursor: text;
+  }
+  .prompt :global([lang='ko']) { font-family: var(--font-body); letter-spacing: -0.02em; }
+
+  .field {
+    width: 100%;
+    margin-top: clamp(1.5rem, calc(48 * var(--u)), 48px);
+  }
+  /* Figma 24:8 — 1113×91, #D9D9D9, 끝이 둥근 입력창. 글자 Inter 28px, 안쪽 여백 65px */
+  .field-input {
+    width: 100%;
+    height: clamp(56px, calc(91 * var(--u)), 91px);
+    padding: 0 clamp(1.25rem, calc(65 * var(--u)), 65px);
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: var(--pearl-200);
+    color: var(--night-900);
+    font-family: var(--font-ui);
+    font-size: max(16px, calc(28 * var(--u)));
+    caret-color: var(--night-900);
+    transition: border-color var(--dur-ui) ease, box-shadow var(--dur-ui) ease;
+  }
+  .field-input::placeholder { color: var(--ink-70); opacity: 1; }
+  .field-input:focus-visible {
+    outline: none;
+    border-color: var(--night-900);
+    box-shadow: 0 0 0 3px rgb(12 14 28 / 0.25);
+  }
+  .field-input[aria-invalid='true'] { border-color: var(--azuki-600); }
+
+  .help, .error {
+    margin-top: var(--space-4);
+    width: 100%;
+    max-width: 60ch;
+    text-align: center;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    color: rgb(12 14 28 / 0.78);
+    word-break: keep-all;
+  }
+  .help span, .error span { display: block; font-family: var(--font-ui); font-size: 0.875rem; }
+  .error { color: #7a1f19; font-weight: 500; }
+
+  .actions {
+    margin-top: var(--space-6);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-3) var(--space-5);
+  }
+  .submit {
+    min-width: 12rem;
+    font-size: clamp(1.125rem, calc(30 * var(--u)), 1.875rem);
+    font-family: var(--font-body);
+    font-style: normal;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    background: var(--night-900);
+    color: var(--pearl-50);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .submit:hover { background: #1b1f38; }
+  }
+  .skip, .finish { color: var(--night-900); font-size: 1rem; }
+  .skip span { margin-left: 0.35em; font-size: 0.875rem; opacity: 0.75; }
+
+  .written {
+    margin-top: var(--space-5);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2);
+    max-width: 100%;
+  }
+  .written :global(li) {
+    max-width: 100%;
+    padding: 0.35em 0.9em;
+    border-radius: 999px;
+    background: rgb(12 14 28 / 0.08);
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+  }
+</style>

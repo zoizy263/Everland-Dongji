@@ -1,0 +1,228 @@
+---
+/**
+ * Chapter 05 — 매직트리 · Figma 프레임 8 (16:61)
+ * 원화(16:62, y=-227) + 아래쪽 어둠 그라디언트(29:62). 어두운 아래 영역에 소망 입력(신규 디자인, Ch02 입력창 문법).
+ * 오너먼트는 사용자가 디자인한 에셋을 받기 전까지 자리 표시용 원으로 둔다(디자인을 임의로 만들지 않는다).
+ * 오너먼트 거는 연출과 빛·반짝임은 다음 단계(INTERACTION_PLAN 6절 Ch05).
+ */
+import Bi from '../Bi.astro';
+---
+<section class="ch05" id="ch05" aria-labelledby="ch05-title" data-chapter="5">
+  <div class="tree-scene">
+    <img
+      class="tree-img"
+      src="/images/ch05-magic-tree-1280.webp"
+      srcset="/images/ch05-magic-tree-960.webp 960w, /images/ch05-magic-tree-1280.webp 1280w, /images/ch05-magic-tree-1672.webp 1672w"
+      sizes="100vw"
+      width="1672"
+      height="941"
+      alt="자개 장식으로 빛나는 에버랜드의 매직트리. 꽃과 붉은 구슬, 금빛 리본으로 덮인 큰 나무 아래로 사람들이 오간다."
+      loading="lazy"
+      decoding="async"
+    />
+    <div class="ornaments" data-ornaments aria-live="polite"></div>
+    <div class="tree-shade" aria-hidden="true"></div>
+  </div>
+
+  <div class="wish">
+    <div class="wish-head bi-host" tabindex="0" data-bi-tap>
+      <h2 class="wish-title" id="ch05-title"><Bi ko="매직트리" en="The Magic Tree" /></h2>
+      <Bi
+        as="p"
+        block
+        class="wish-lede"
+        ko="새해의 소망을 적어 오너먼트에 담아 주세요. 당신의 오너먼트가 매직트리에 걸립니다."
+        en="Write your wish for the new year and place it in an ornament. Your ornament will hang on the Magic Tree."
+      />
+    </div>
+
+    <form class="wish-form" data-wish-form novalidate>
+      <label class="visually-hidden" for="wish-input">새해 소망 (Your wish)</label>
+      <div class="wish-field">
+        <input
+          id="wish-input"
+          class="wish-input"
+          name="wish"
+          type="text"
+          maxlength="60"
+          autocomplete="off"
+          enterkeyhint="send"
+          placeholder="새해 소망을 적어 주세요."
+          aria-describedby="wish-error"
+          data-wish-input
+        />
+        <button class="pill wish-submit" type="submit">오너먼트 걸기</button>
+      </div>
+      <p class="wish-error" id="wish-error" role="alert" data-wish-error hidden>
+        소망을 한 줄 적어 주세요. <span lang="en">Please write a wish first.</span>
+      </p>
+    </form>
+
+    <div class="wish-done" data-wish-done hidden>
+      <p class="wish-done-title">소망이 매직트리에 걸렸습니다. <span lang="en">Your wish is on the tree.</span></p>
+      <p class="wish-done-note">나무에 걸린 오너먼트를 누르면 소망을 다시 볼 수 있습니다. 소망을 더 걸어도 됩니다.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .ch05 {
+    position: relative;
+    background: var(--night-900);
+    color: var(--text-strong);
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  .tree-scene {
+    position: relative;
+    background: var(--night-850); /* Figma 16:68 */
+    aspect-ratio: 1920 / 983; /* Figma 프레임 8 */
+    min-height: 34rem;
+  }
+  /* Figma 16:62: 1920×1074, y=-227 */
+  .tree-img {
+    position: absolute;
+    left: 0;
+    top: -23.09%;
+    width: 100%;
+    height: 109.26%;
+    object-fit: cover;
+    object-position: 50% 0%;
+  }
+  /* Figma 29:62: 위로 갈수록 투명해지는 어둠 (y=-97, 1080 높이) */
+  .tree-shade {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -9.87%;
+    height: 109.87%;
+    background: linear-gradient(to top, var(--night-900) 18.43%, var(--night-fade) 123.29%);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  @media (max-aspect-ratio: 1/1) {
+    .tree-img { top: 0; height: 75%; object-position: 30% 0%; }
+  }
+
+  .ornaments { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+  .ornaments :global(.ornament) {
+    position: absolute;
+    translate: -50% 0;
+    display: grid;
+    justify-items: center;
+    pointer-events: auto;
+  }
+  /* 실을 표현한 선 */
+  .ornaments :global(.ornament)::before {
+    content: '';
+    width: 1px;
+    height: clamp(14px, calc(36 * var(--u)), 36px);
+    background: rgb(220 192 142 / 0.8);
+  }
+  /* 자리 표시용 오너먼트: 사용자 디자인 에셋으로 교체 예정 */
+  .ornaments :global(.ornament-button) {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 2px solid var(--gold-400);
+    background: rgb(223 222 222 / 0.92);
+    box-shadow: 0 2px 10px rgb(0 0 0 / 0.35);
+    transition: transform var(--dur-press) var(--ease-out);
+  }
+  .ornaments :global(.ornament-button:active) { transform: scale(0.97); }
+  .ornaments :global(.ornament-wish) {
+    position: absolute;
+    top: calc(100% + 8px);
+    width: max-content;
+    max-width: min(18rem, 70vw);
+    padding: 0.6rem 0.9rem;
+    border-radius: 10px;
+    background: var(--night-900);
+    border: 1px solid var(--line);
+    color: var(--text-strong);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    transform-origin: top center;
+    transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out);
+  }
+  .ornaments :global(.ornament-wish[hidden]) { display: block; opacity: 0; transform: scale(0.95); pointer-events: none; visibility: hidden; }
+
+  /* ---- 소망 입력: 어두운 아래 영역 ---- */
+  .wish {
+    position: relative;
+    z-index: 3;
+    margin-top: calc(-1 * max(22svh, 260 * var(--u)));
+    padding: 0 var(--gutter) calc(max(140 * var(--u), 5rem));
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    gap: var(--space-6);
+  }
+  .wish-head { display: grid; gap: var(--space-4); justify-items: center; border-radius: 6px; }
+  .wish-title {
+    font-family: var(--font-menu-ko);
+    font-weight: 800;
+    font-size: clamp(2.25rem, calc(88 * var(--u)), 5.5rem);
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+  }
+  .wish-title :global([lang='en']) { font-family: var(--font-story-en); font-weight: 600; letter-spacing: -0.03em; }
+  .wish-head :global(.wish-lede) {
+    max-width: 30em;
+    font-size: clamp(1rem, calc(22 * var(--u)), 1.375rem);
+    line-height: 1.7;
+    color: var(--text);
+    word-break: keep-all;
+  }
+
+  .wish-form { width: min(100%, calc(1113 * var(--u)), 1113px); min-width: min(100%, 40rem); }
+  .wish-field {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0.375rem 0.375rem 0.375rem clamp(1.25rem, calc(65 * var(--u)), 65px);
+    border-radius: 999px;
+    background: var(--pearl-200);
+    border: 1px solid transparent;
+    transition: box-shadow var(--dur-ui) ease;
+  }
+  .wish-field:focus-within { box-shadow: 0 0 0 3px var(--gold-300); }
+  .wish-input {
+    flex: 1;
+    min-width: 0;
+    height: clamp(48px, calc(79 * var(--u)), 79px);
+    border: 0;
+    background: transparent;
+    color: var(--night-900);
+    font-family: var(--font-ui);
+    font-size: max(16px, calc(28 * var(--u)));
+  }
+  .wish-input::placeholder { color: var(--ink-70); opacity: 1; }
+  .wish-input:focus { outline: none; }
+  .wish-submit {
+    flex-shrink: 0;
+    height: clamp(48px, calc(79 * var(--u)), 79px);
+    background: var(--night-900);
+    color: var(--pearl-50);
+    box-shadow: none;
+    font-family: var(--font-body);
+    font-style: normal;
+    font-weight: 500;
+    font-size: clamp(1rem, calc(24 * var(--u)), 1.5rem);
+    padding-inline: 1.4em;
+  }
+  .wish-error { margin-top: var(--space-3); color: var(--azuki-400); font-size: 0.9375rem; }
+  .wish-error span { display: block; font-size: 0.875rem; }
+  .wish-done { display: grid; gap: var(--space-2); }
+  .wish-done-title { font-family: var(--font-menu-ko); font-weight: 700; font-size: 1.25rem; }
+  .wish-done-title span { display: block; font-family: var(--font-menu-en); font-style: italic; font-weight: 400; font-size: 0.875rem; color: var(--text-muted); }
+  .wish-done-note { color: var(--text-muted); font-size: 0.9375rem; }
+
+  @media (max-width: 560px) {
+    .wish-field { flex-direction: column; align-items: stretch; border-radius: 28px; padding: 0.5rem; }
+    .wish-input { padding-inline: 1rem; }
+  }
+</style>

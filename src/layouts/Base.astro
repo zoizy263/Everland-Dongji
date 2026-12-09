@@ -1,0 +1,48 @@
+---
+import '@fontsource/nanum-myeongjo/700.css';
+import '@fontsource/nanum-myeongjo/800.css';
+import '@fontsource/roboto-mono/400-italic.css';
+import '@fontsource/irish-grover/400.css';
+import '@fontsource/yaldevi/600.css';
+import '@fontsource/arapey/400-italic.css';
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/500.css';
+import '@fontsource/noto-sans-kr/400.css';
+import '@fontsource/noto-sans-kr/500.css';
+import '@fontsource/noto-sans-kr/700.css';
+import '../styles/global.css';
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  current?: string;
+}
+const { title, description, current } = Astro.props;
+---
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#0c0e1c" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#0c0e1c" media="(prefers-color-scheme: light)" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>{title}</title>
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">본문 바로가기 (Skip to content)</a>
+    <SiteHeader current={current} />
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    <SiteFooter />
+    <script>
+      import '../scripts/site.ts';
+    </script>
+  </body>
+</html>

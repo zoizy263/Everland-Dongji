@@ -1,0 +1,230 @@
+---
+/**
+ * 독립 정보 페이지 틀 · 신규 디자인 (사용자 확인 필요)
+ * 화면 성격: Read/Operate. 연출 없음. Ch04와 같은 "왼쪽 제목 · 오른쪽 본문 · 머리카락 선" 문법으로 메인과 이어지게 했다.
+ * 원화 띠는 Figma 원화의 다른 부분을 잘라 페이지마다 다르게 쓴다.
+ */
+import Base from '../../layouts/Base.astro';
+import Bi from '../Bi.astro';
+import { NAV, DISCLAIMER } from '../../data/site';
+import type { InfoPage as Page } from '../../data/info';
+
+interface Props { page: Page }
+const { page } = Astro.props;
+const href = `/${page.slug}/`;
+const others = NAV.filter((n) => n.href !== href);
+const srcset = page.image.widths.map((w) => `${page.image.base}-${w}.webp ${w}w`).join(', ');
+const mid = page.image.widths[1];
+---
+<Base title={`${page.ko.title} (${page.en.title}) · 에버랜드 동지의 밤`} description={page.ko.lede} current={href}>
+  <article class="info">
+    <header class="info-hero">
+      <img
+        class="info-hero-img"
+        src={`${page.image.base}-${mid}.webp`}
+        srcset={srcset}
+        sizes="100vw"
+        width={page.image.w}
+        height={page.image.h}
+        alt={page.image.alt}
+        fetchpriority="high"
+        style={`object-position:${page.image.position}`}
+      />
+      <div class="info-hero-shade" aria-hidden="true"></div>
+      <div class="info-hero-copy bi-host" tabindex="0" data-bi-tap>
+        <h1 class="info-title"><Bi ko={page.ko.title} en={page.en.title} /></h1>
+        <Bi as="p" block class="info-lede" ko={page.ko.lede} en={page.en.lede} />
+      </div>
+    </header>
+
+    <p class="info-notice">
+      <span>학업 목적의 비공식 프로토타입입니다. 실제 운영 정보는 에버랜드 공식 채널에서 확인해 주세요.</span>
+      <span lang="en">Unofficial academic prototype. Please confirm visitor information on official Everland channels.</span>
+    </p>
+
+    <div class="info-body">
+      {page.sections.map((s) => (
+        <section class="info-section bi-host" id={s.id} tabindex="0" data-bi-tap aria-labelledby={`${s.id}-h`}>
+          <h2 class="info-h" id={`${s.id}-h`}><Bi ko={s.ko.h} en={s.en.h} block /></h2>
+          <div class="info-content">
+            {s.ko.p.map((p, i) => <Bi as="p" block class="info-p" ko={p} en={s.en.p[i] ?? ''} />)}
+            {s.ko.rows && (
+              <dl class="info-rows">
+                {s.ko.rows.map((r, i) => (
+                  <div class="info-row">
+                    <dt><Bi ko={r[0]} en={s.en.rows?.[i]?.[0] ?? ''} block /></dt>
+                    <dd><Bi ko={r[1]} en={s.en.rows?.[i]?.[1] ?? ''} block /></dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </div>
+        </section>
+      ))}
+    </div>
+
+    <nav class="info-next" aria-label="다른 정보 (More information)">
+      <a class="info-home" href="/">
+        <span lang="ko">동지의 밤 이야기로 돌아가기</span>
+        <span lang="en">Back to The Longest Night</span>
+      </a>
+      <ul>
+        {others.map((n) => (
+          <li>
+            <a href={n.href} class="bi-host"><Bi ko={n.ko} en={n.en} /><span aria-hidden="true">→</span></a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  </article>
+</Base>
+
+<style>
+  .info { background: var(--night-900); color: var(--text); }
+
+  .info-hero {
+    position: relative;
+    min-height: clamp(26rem, 68svh, 52rem);
+    display: grid;
+    align-items: end;
+    overflow: hidden;
+    isolation: isolate;
+  }
+  .info-hero-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: -2;
+  }
+  /* 위: Figma 7:2와 같은 밤색 그라디언트(메뉴 가독성) / 아래: 본문으로 이어지는 어둠 */
+  .info-hero-shade {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      linear-gradient(180deg, var(--night-900) 0%, rgb(12 14 28 / 0.55) 22%, var(--night-fade) 45%),
+      linear-gradient(0deg, var(--night-900) 4%, rgb(12 14 28 / 0.75) 34%, var(--night-fade) 70%);
+  }
+  .info-hero-copy {
+    padding: 0 var(--gutter) clamp(2.5rem, calc(96 * var(--u)), 6rem);
+    display: grid;
+    gap: var(--space-4);
+    width: fit-content;
+    max-width: 100%;
+    border-radius: 6px;
+  }
+  .info-title {
+    font-family: var(--font-menu-ko);
+    font-weight: 800;
+    font-size: clamp(2.5rem, calc(112 * var(--u)), 6rem);
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+    color: var(--text-strong);
+  }
+  .info-title :global([lang='en']) { font-family: var(--font-story-en); font-weight: 600; letter-spacing: -0.03em; }
+  .info-hero-copy :global(.info-lede) {
+    max-width: 32em;
+    font-size: clamp(1.0625rem, calc(24 * var(--u)), 1.5rem);
+    line-height: 1.65;
+    color: var(--text);
+    word-break: keep-all;
+  }
+
+  .info-notice {
+    margin: 0 var(--gutter);
+    padding: var(--space-4) 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    font-size: 0.875rem;
+    color: var(--text-muted);
+  }
+
+  .info-body {
+    padding: clamp(2rem, calc(64 * var(--u)), 4rem) var(--gutter) 0;
+    max-width: calc(90rem + 2 * var(--gutter));
+  }
+  .info-section {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+    gap: var(--space-3) var(--space-7);
+    padding-block: clamp(1.75rem, calc(56 * var(--u)), 3.5rem);
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    scroll-margin-top: 7rem;
+  }
+  .info-section:focus-visible { border-radius: 6px; }
+  .info-h {
+    font-family: var(--font-menu-ko);
+    font-weight: 800;
+    font-size: clamp(1.375rem, calc(36 * var(--u)), 2.25rem);
+    line-height: 1.25;
+    letter-spacing: -0.03em;
+    color: var(--text-strong);
+    word-break: keep-all;
+  }
+  .info-h :global([lang='en']) { font-family: var(--font-story-en); font-weight: 600; letter-spacing: -0.02em; }
+  .info-content { display: grid; gap: var(--space-4); }
+  .info-content :global(.info-p) {
+    max-width: 62ch;
+    font-size: clamp(1rem, calc(19 * var(--u)), 1.1875rem);
+    line-height: 1.8;
+    word-break: keep-all;
+  }
+  .info-content :global(.info-p [lang='en']) { font-family: var(--font-ui); line-height: 1.7; }
+  .info-rows { display: grid; gap: var(--space-3); }
+  .info-row {
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    gap: var(--space-4);
+    font-size: clamp(1rem, calc(19 * var(--u)), 1.1875rem);
+  }
+  .info-row dt { color: var(--gold-300); font-weight: 500; }
+  .info-row dd { color: var(--text-strong); overflow-wrap: anywhere; word-break: keep-all; }
+
+  @media (max-width: 820px) {
+    .info-section { grid-template-columns: minmax(0, 1fr); }
+    .info-row { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+  }
+
+  .info-next {
+    margin-top: calc(max(120 * var(--u), 4rem));
+    padding: 0 var(--gutter) calc(max(120 * var(--u), 4rem));
+    display: grid;
+    gap: var(--space-6);
+  }
+  .info-home {
+    display: grid;
+    gap: 0.25rem;
+    width: fit-content;
+    text-decoration: none;
+    font-family: var(--font-menu-ko);
+    font-weight: 800;
+    font-size: clamp(1.5rem, calc(44 * var(--u)), 2.75rem);
+    letter-spacing: -0.03em;
+    color: var(--text-strong);
+    border-radius: 6px;
+  }
+  .info-home [lang='en'] { font-family: var(--font-menu-en); font-style: italic; font-weight: 400; font-size: 0.4em; color: var(--text-muted); letter-spacing: 0.02em; }
+  @media (hover: hover) and (pointer: fine) {
+    .info-home [lang='ko'] { transition: color var(--dur-ui) ease; }
+    .info-home:hover [lang='ko'] { color: var(--gold-300); }
+  }
+  .info-next ul { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); }
+  .info-next li a {
+    display: inline-flex;
+    gap: 0.5em;
+    align-items: center;
+    min-height: 44px;
+    text-decoration: none;
+    font-family: var(--font-menu-ko);
+    font-weight: 700;
+    font-size: 1.125rem;
+    color: var(--text);
+  }
+  .info-next li a :global([lang='en']) { font-family: var(--font-menu-en); font-style: italic; font-weight: 400; font-size: 0.875rem; }
+</style>
