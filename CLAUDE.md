@@ -172,8 +172,8 @@
 |---|---|---|---|
 | Emil Kowalski skills | 모션, easing, duration, 마이크로 인터랙션, 상태 피드백, 화면 전환 | 플러그인 미설치 | 원문을 `docs/references/emil-skills/`에 두고 2~8절 규칙으로 적용 |
 | Impeccable | 위계, 여백, 타이포, 일관성, 접근성, 감사(audit·critique) | 스킬과 CLI(엔진 바이너리) 미설치 | 원문을 `docs/references/impeccable/`에 두고 11절 규칙으로 적용. 자동 검사기(`detect`)와 훅은 설치 전까지 쓸 수 없다 |
-| Taste | 레퍼런스 사이트의 디자인 언어 분석 방법 | 미설치. Playwright MCP를 전제로 한다 | 원문을 `docs/references/taste/`에 두고 12절 방법론을 적용. 라이브 측정은 아직 하지 않았다 |
-| Figma MCP | 사용자 Figma의 레이아웃, 색, 타이포, 여백, 컴포넌트 분석 | **연결 안 됨**. claude.ai 커넥터 목록에 있으나 미연결 | 대체 경로인 `design/` 이미지와 `assets/` 에셋도 아직 이 환경에 없다 |
+| Taste | 레퍼런스 사이트의 디자인 언어 분석 방법 | 미설치. Playwright MCP를 전제로 한다 | 원문을 `docs/references/taste/`에 두고 12절 방법론을 적용. Kage 측정은 로컬 Playwright로 대신했다(`INTERACTION_PLAN.md` 0절) |
+| Figma MCP | 사용자 Figma의 레이아웃, 색, 타이포, 여백, 컴포넌트 분석 | **연결됨**(2026-12-09). 메타데이터, 스크린샷, 디자인 컨텍스트를 읽을 수 있다 | 에셋 다운로드 URL(`figma.com/api/mcp/asset`)은 이 환경의 프록시가 막는다. 원본 에셋은 사용자 전달이 필요하다 |
 | Playwright MCP | 실제 화면 검증 | MCP 서버 미설정 | 대신 환경에 설치된 Playwright 라이브러리(1.63, Chromium)를 스크립트로 쓸 수 있다(13절) |
 | AI_SKILLS.pdf (Notion 자료) | 스킬 안내 원문 | **이 환경에 파일이 없어 읽지 못했다** | 사용자가 알려 준 5개 도구 목록으로 대신 진행 중 |
 
@@ -281,6 +281,7 @@
 ## 14. 미확인 자료 (해소되면 갱신)
 
 - `references/AI_SKILLS.pdf`, `design/`, `assets/`: 사용자가 추가했다고 했으나 **이 세션의 파일 시스템에는 없다.** 읽지 못했다.
-- Figma 디자인: Figma MCP가 미연결이고, 이 환경의 네트워크가 figma.com을 막는다(403). `DESIGN_SYSTEM.md`를 만들기 전에는 레이아웃, 색, 폰트를 임의로 정하지 않는다.
+- Figma 디자인: Figma MCP로 프레임 6개(1, 2, 3, 4, 5, 8)를 읽었다. Ch04, 정보 페이지, 호랑이, 팥, 오너먼트는 아직 Figma에 없다. 에셋 파일 다운로드는 프록시에 막힌다. `DESIGN_SYSTEM.md`를 만들기 전에는 레이아웃, 색, 폰트를 임의로 정하지 않는다.
+- Kage 라이브 사이트: 이 환경에서 접속되지 않는다. 같은 커밋의 소스를 로컬에서 실행해 측정했다.
 - 2026-12-09 업로드: `CLAUDE.md`(이전 버전이라 현재 파일 유지)와 `PROJECT_BRIEF.md`(현재 파일과 동일)만 받았다. 이미지, PDF, 에셋은 받지 못했다.
 - Kage 라이브 페이지 측정(Taste Phase 1): 아직 하지 않았다. 소스 코드 분석만 했다.
