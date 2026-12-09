@@ -1,0 +1,4 @@
+impeccable  446a8aa  0.1.35
+taste-skill 6dce223  1.1.0
+emil-skills fba220c
+kage        4399487  (no license: not copied)
