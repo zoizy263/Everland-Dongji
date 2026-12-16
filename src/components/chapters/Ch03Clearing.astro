@@ -1,11 +1,12 @@
 ---
 /**
- * Chapter 03 — 호랑이와 액막이
+ * Chapter 03 — 팥으로 어둠을 걷어내다 (2026-12-16 최종 기획: 호랑이 콘텐츠 제거)
+ * 최종 기획에서 이 장은 everland-v7 3D 맵(조명 소등 → 감정 오브젝트 탐색 → 손동작 팥 뿌리기 → 구역 점등)으로 바뀐다.
+ * V7 소스를 아직 받지 못해, 그 전까지는 아래 2D 장면을 그대로 둔다. [data-everland-3d]가 3D 맵을 붙일 자리다.
  * 장면 A: Figma 프레임 3 (1:4) — 정문 원화(채도 낮춤) 위로 오른쪽에서 어둠(2:8)이 번진다. 어두운 자리에 챕터 문구(신규 디자인).
  * 장면 B: Figma 프레임 5 (16:58) — 자개빛 놀이공원 + 블러 처리된 어둠 타원 4개(28:23·24·26·29).
  *   맨 아래에 원래 색의 원화(밝아진 에버랜드)를 깔아 두고, 다음 단계에서 어둠 레이어를 캔버스 마스크로 걷어 낸다.
  *   Ch02에서 적은 문장은 어둠 속 글자로 놓인다(chapters.ts).
- * 호랑이 걷기 애니메이션 에셋은 아직 받지 못해 자리만 표시한다.
  */
 import Bi from '../Bi.astro';
 const ellipses = [
@@ -32,19 +33,19 @@ const park = (k: string) => `/images/ch03-park-${k}-960.webp 960w, /images/ch03-
     <div class="gate-dark" aria-hidden="true"></div>
     <div class="gate-copy bi-host" tabindex="0" data-bi-tap>
       <h2 class="chapter-title" id="ch03-title">
-        <Bi ko="호랑이와 액막이" en="The Tiger and the Red Beans" />
+        <Bi ko="팥으로 어둠을 걷어내다" en="Clearing the Dark with Red Beans" />
       </h2>
       <Bi
         as="p"
         block
         class="chapter-lede"
-        ko="당신이 내려놓은 기억이 어둠이 되어 에버랜드를 덮었습니다. 사파리월드의 호랑이가 수호신처럼 나타나 그 어둠을 걷어 냅니다."
-        en="The memories you let go have turned into a darkness over Everland. The tiger of Safari World steps in like a guardian to drive it away."
+        ko="당신이 내려놓은 기억이 어둠이 되어 에버랜드를 덮었습니다. 어둠 속에 남겨진 기억을 찾아 붉은 팥을 뿌리고, 에버랜드에 빛을 되돌려 주세요."
+        en="The memories you let go have turned into a darkness over Everland. Find them in the dark, scatter red beans, and bring the light back to Everland."
       />
     </div>
   </div>
 
-  <div class="stage" data-stage aria-describedby="ch03-howto">
+  <div class="stage" data-stage data-everland-3d aria-describedby="ch03-howto">
     <img class="stage-img stage-bright" src="/images/ch03-park-bright-1440.webp" srcset={park('bright')} sizes="153vh" width="2172" height="724" alt="" loading="lazy" decoding="async" />
     <div class="darkness" data-darkness aria-hidden="true">
       <img class="stage-img" src="/images/ch03-park-dark-1440.webp" srcset={park('dark')} sizes="153vh" width="2172" height="724" alt="" loading="lazy" decoding="async" />
@@ -57,23 +58,19 @@ const park = (k: string) => `/images/ch03-park-${k}-960.webp 960w, /images/ch03-
       <ul class="dark-words" data-dark-words></ul>
     </div>
 
-    <figure class="tiger-slot" aria-label="호랑이 자리 (Tiger placeholder)" data-tiger>
-      <span class="tiger-mark" aria-hidden="true"></span>
-      <figcaption>호랑이 걷기 애니메이션 에셋 자리</figcaption>
-    </figure>
 
     <p class="stage-howto bi-host" id="ch03-howto" tabindex="0" data-bi-tap>
       <Bi
         block
         class="howto-fine"
-        ko="마우스를 움직여 호랑이와 함께 어둠을 걷고, 클릭해 붉은 팥을 뿌리세요."
-        en="Move the mouse to clear the dark with the tiger. Click to scatter red beans."
+        ko="WASD로 걸어 다니며 어둠 속 기억을 찾고, 손을 펼쳐 붉은 팥을 뿌리세요. 카메라가 없으면 클릭하세요."
+        en="Walk with WASD to find your memories in the dark, then open your hand to scatter red beans. No camera? Click instead."
       />
       <Bi
         block
         class="howto-coarse"
-        ko="호랑이를 끌어 어둠을 걷고, 화면을 톡 눌러 붉은 팥을 뿌리세요."
-        en="Drag the tiger to clear the dark. Tap the screen to scatter red beans."
+        ko="화면을 끌어 둘러보며 어둠 속 기억을 찾고, 톡 눌러 붉은 팥을 뿌리세요."
+        en="Drag to look around and find your memories in the dark. Tap to scatter red beans."
       />
     </p>
     <p class="visually-hidden">
@@ -162,7 +159,7 @@ const park = (k: string) => `/images/ch03-park-${k}-960.webp 960w, /images/ch03-
     overflow: hidden;
     isolation: isolate;
     background: var(--night-900);
-    touch-action: pan-y; /* 다음 단계에서 호랑이 드래그 영역만 none으로 바꾼다 */
+    touch-action: pan-y; /* 3D 맵을 붙이면 맵 캔버스만 none으로 바꾼다 */
   }
   /* Figma 17:3: 2949×983으로 채우고 x=180에서 자른 구도 */
   .stage-img {
@@ -208,25 +205,6 @@ const park = (k: string) => `/images/ch03-park-${k}-960.webp 960w, /images/ch03-
     translate: -50% -50%;
   }
 
-  .tiger-slot {
-    position: absolute;
-    left: 50%;
-    bottom: 26%;
-    z-index: 2;
-    translate: -50% 0;
-    display: grid;
-    justify-items: center;
-    gap: var(--space-2);
-    margin: 0;
-    pointer-events: none;
-  }
-  .tiger-mark {
-    width: clamp(120px, calc(260 * var(--u)), 260px);
-    aspect-ratio: 16 / 9;
-    border: 1px dashed rgb(223 222 222 / 0.55);
-    border-radius: 12px;
-  }
-  .tiger-slot figcaption { font-size: 0.75rem; color: var(--text-muted); }
 
   .stage-howto :global(.howto-coarse) { display: none; }
   @media (pointer: coarse) {

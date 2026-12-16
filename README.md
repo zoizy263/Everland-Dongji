@@ -21,6 +21,7 @@ npm run dev
 | `npm run dev` | 개발 서버 (http://localhost:4321) |
 | `npm run build` | 정적 사이트를 `dist/`에 빌드 |
 | `npm run preview` | 빌드 결과 미리보기 |
+| `npm test` | 체험 모듈(감정·팥·손동작·진행) 단위 테스트 |
 
 ## 구성
 
@@ -28,6 +29,7 @@ npm run dev
 - `src/components/` — 헤더, 푸터, 2개 국어 텍스트(`Bi`), 챕터 Ch01–Ch05, 정보 페이지 틀
 - `src/styles/` — 디자인 토큰과 전역 스타일
 - `src/scripts/` — 메뉴 언어 전환, 챕터 진행 스크립트
+- `src/experience/` — 3D 체험용 독립 모듈(감정 보관, 팥 발사·충돌, 손동작 판정, 액막이 진행). 통합 현황은 `docs/FINAL_INTEGRATION.md`
 - `public/images/` — 화면에 쓰는 가공 이미지(WebP)
 - `assets/figma/` — Figma에서 받은 원본 이미지 (`scripts/assets/prepare_images.py`로 `public/images/` 재생성)
 - `scripts/verify/` — Playwright 검증 스크립트(선택, 전역 Playwright 필요)
@@ -35,4 +37,4 @@ npm run dev
 
 ## 개인정보
 
-입력한 기억과 소망은 브라우저 안에서만 쓰이며 저장하거나 외부로 전송하지 않습니다. 분석 도구나 서드파티 스크립트는 없습니다. 폰트는 npm 패키지(@fontsource)로 직접 호스팅합니다.
+입력한 기억은 현재 브라우저 탭의 sessionStorage에만 보관되고(탭을 닫으면 삭제), 소망과 함께 외부로 전송하지 않습니다. 분석 도구나 서드파티 스크립트는 없습니다. 폰트는 npm 패키지(@fontsource)로 직접 호스팅합니다.

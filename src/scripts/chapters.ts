@@ -4,8 +4,10 @@
  * - Ch02: 3단계 기억 입력, 건너뛰기, Ch03으로 이동
  * - Ch03: 적은 기억을 어둠 속 글자로 놓는다 (걷어 내는 인터랙션은 다음 단계)
  * - Ch05: 소망을 적으면 오너먼트(자리 표시)가 나무에 걸린다
- * 사용자가 적은 내용은 이 변수들 안에만 있다. 전송, localStorage, 쿠키 모두 쓰지 않는다.
+ * 사용자가 적은 내용은 이 탭의 sessionStorage에만 둔다(3D 맵으로 넘어가도 유지, 탭을 닫으면 삭제).
+ * 전송, localStorage, 쿠키는 쓰지 않는다. (2026-12-16 최종 기획 STEP 2)
  */
+import { loadEmotions, saveEmotions } from '../experience/emotions';
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -93,8 +95,16 @@ document.querySelector<HTMLAnchorElement>('[data-begin]')?.addEventListener('cli
   history.replaceState(null, '', '#ch02');
 });
 
+/* Ch03 어둠 속 글자 자리 (placeDarkWords가 쓴다. Ch02 복원보다 먼저 선언해야 한다) */
+const SPOTS = [
+  { x: 24, y: 72 },
+  { x: 66, y: 76 },
+  { x: 82, y: 33 },
+  { x: 52, y: 50 },
+];
+
 /* ---------- Ch02: 기억 입력 ---------- */
-const memories: string[] = [];
+const memories: string[] = loadEmotions().map((e) => e.text); // 새로고침해도 이어진다
 const form = document.querySelector<HTMLFormElement>('[data-memory-form]');
 if (form) {
   const input = form.querySelector<HTMLInputElement>('[data-memory-input]')!;
@@ -126,6 +136,7 @@ if (form) {
   };
 
   const goToCh03 = () => {
+    saveEmotions(memories);
     placeDarkWords(memories);
     const ch03 = document.getElementById('ch03');
     if (ch03) dampedScrollTo(topOf(ch03));
@@ -148,6 +159,7 @@ if (form) {
       return;
     }
     memories.push(value);
+    saveEmotions(memories);
     input.value = '';
     render();
     if (memories.length >= TOTAL) goToCh03();
@@ -166,15 +178,10 @@ if (form) {
     goToCh03();
   });
   render();
+  if (memories.length) placeDarkWords(memories);
 }
 
 /* ---------- Ch03: 적은 기억 → 어둠 속 글자 ---------- */
-const SPOTS = [
-  { x: 24, y: 72 },
-  { x: 66, y: 76 },
-  { x: 82, y: 33 },
-  { x: 52, y: 50 },
-];
 function placeDarkWords(words: string[]) {
   const ul = document.querySelector<HTMLUListElement>('[data-dark-words]');
   if (!ul) return;

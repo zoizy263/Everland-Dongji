@@ -147,15 +147,15 @@ const isCurrent = (href: string) => current && href.startsWith(current);
   }
 
   /* 한 칸 안에서 위로 빠지고 아래에서 올라오는 전환 (INTERACTION_PLAN 5.3) */
-  .nav-link :global(.nav-bi > [lang='en']) { transform: translateY(100%); }
-  .nav-link :global(.nav-bi[data-lang='en'] > [lang='ko']) { transform: translateY(-100%); }
-  .nav-link :global(.nav-bi[data-lang='en'] > [lang='en']) { transform: none; }
+  .nav-link :global(.nav-bi > [lang='ko']) { transform: translateY(100%); }
+  .nav-link :global(.nav-bi[data-lang='ko'] > [lang='en']) { transform: translateY(-100%); }
+  .nav-link :global(.nav-bi[data-lang='ko'] > [lang='ko']) { transform: none; }
   @media (hover: hover) and (pointer: fine) {
-    .nav-link:hover :global(.nav-bi > [lang='ko']) { transform: translateY(-100%); }
-    .nav-link:hover :global(.nav-bi > [lang='en']) { transform: none; }
+    .nav-link:hover :global(.nav-bi > [lang='en']) { transform: translateY(-100%); }
+    .nav-link:hover :global(.nav-bi > [lang='ko']) { transform: none; }
   }
-  .nav-link:focus-visible :global(.nav-bi > [lang='ko']) { transform: translateY(-100%); }
-  .nav-link:focus-visible :global(.nav-bi > [lang='en']) { transform: none; }
+  .nav-link:focus-visible :global(.nav-bi > [lang='en']) { transform: translateY(-100%); }
+  .nav-link:focus-visible :global(.nav-bi > [lang='ko']) { transform: none; }
 
   .menu-button {
     flex-shrink: 0;

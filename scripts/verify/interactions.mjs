@@ -18,13 +18,13 @@ const before = await link.boundingBox();
 await page.mouse.move(before.x + before.width / 2, before.y + before.height + 30); // 30px 아래 = 근접
 await page.waitForTimeout(400);
 const near = await link.locator('[data-bi]').getAttribute('data-lang');
-const enOpacity = await link.locator('[lang=en]').evaluate((e) => getComputedStyle(e).opacity);
+const koOpacity = await link.locator('[lang=ko]').evaluate((e) => getComputedStyle(e).opacity);
 const after = await link.boundingBox();
-ok('메뉴 근접(30px) → 영어', near === 'en' && enOpacity === '1', `data-lang=${near}, en opacity=${enOpacity}`);
+ok('메뉴 근접(30px) → 한국어', near === 'ko' && koOpacity === '1', `data-lang=${near}, ko opacity=${koOpacity}`);
 ok('메뉴 전환 시 상자 고정', JSON.stringify(before) === JSON.stringify(after), `${before.width}x${before.height} → ${after.width}x${after.height}`);
 await page.mouse.move(700, 600);
 await page.waitForTimeout(400);
-ok('메뉴 벗어나면 한국어', (await link.locator('[data-bi]').getAttribute('data-lang')) === null);
+ok('메뉴 벗어나면 영어(기본)', (await link.locator('[data-bi]').getAttribute('data-lang')) === null);
 
 // 2. Ch01 5초 자동 전환
 await page.waitForTimeout(5600);
@@ -77,17 +77,17 @@ await page.goBack();
 await page.waitForLoadState('networkidle');
 ok('뒤로 가기 → 메인', new URL(page.url()).pathname === '/');
 
-// 8. 키보드 포커스 → 영어
+// 8. 키보드 포커스 → 한국어
 await page.goto(BASE + '/guide/');
 await page.keyboard.press('Tab'); // skip link
 await page.keyboard.press('Tab'); // logo
 await page.keyboard.press('Tab'); // 첫 메뉴
 await page.waitForTimeout(400);
-const focusEn = await page.evaluate(() => getComputedStyle(document.activeElement.querySelector('[lang=en]')).opacity);
-ok('키보드 포커스 → 영어', focusEn === '1', `opacity=${focusEn}`);
+const focusEn = await page.evaluate(() => getComputedStyle(document.activeElement.querySelector('[lang=ko]')).opacity);
+ok('키보드 포커스 → 한국어', focusEn === '1', `opacity=${focusEn}`);
 await ctx.close();
 
-// 9. 터치: 본문 블록 탭 → 영어, 다시 탭 → 한국어
+// 9. 터치: 본문 블록 탭 → 한국어, 다시 탭 → 영어
 const tctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 const tp = await tctx.newPage();
 await tp.goto(BASE + '/animals/', { waitUntil: 'networkidle' });
@@ -100,7 +100,7 @@ const t1 = await sec.locator('[data-bi]').first().getAttribute('data-lang');
 await tp.touchscreen.tap(bb.x + 20, bb.y + 20);
 await tp.waitForTimeout(350);
 const t2 = await sec.locator('[data-bi]').first().getAttribute('data-lang');
-ok('터치 탭 → 영어 / 다시 탭 → 한국어 (합성 터치)', t1 === 'en' && t2 === null, `${t1} → ${t2}`);
+ok('터치 탭 → 한국어 / 다시 탭 → 영어 (합성 터치)', t1 === 'ko' && t2 === null, `${t1} → ${t2}`);
 await tctx.close();
 
 // 10. 축소 모션: Ch01 전환은 즉시
@@ -111,6 +111,31 @@ await rp.waitForTimeout(5300);
 const rTop = await rp.evaluate(() => document.getElementById('ch01-intro').getBoundingClientRect().top);
 ok('축소 모션: 5초 후 즉시 전환', Math.abs(rTop) < 2, `top=${rTop}`);
 await rctx.close();
+
+// 11. 기본 언어 영어 + 호랑이 콘텐츠 없음
+const lctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+const lp = await lctx.newPage();
+lp.on('pageerror', (e) => errs.push(e.message));
+await lp.goto(BASE + '/', { waitUntil: 'networkidle' });
+const htmlLang = await lp.evaluate(() => document.documentElement.lang);
+const navEn = await lp.locator('header [data-near] [lang=en]').first().evaluate((e) => getComputedStyle(e).opacity);
+ok('기본 언어 영어 (html lang, 메뉴 영어 표시)', htmlLang === 'en' && navEn === '1', `lang=${htmlLang}, en opacity=${navEn}`);
+const tigerCount = await lp.evaluate(() => (document.body.innerText.match(/호랑이|tiger/gi) ?? []).length + document.querySelectorAll('[data-tiger]').length);
+ok('메인 페이지에 호랑이 콘텐츠 없음', tigerCount === 0, `count=${tigerCount}`);
+
+// 12. 감정 입력은 sessionStorage에만, 새로고침해도 유지
+await lp.locator('[data-memory-input]').fill('티익스프레스 앞에서의 불안');
+await lp.locator('[data-memory-input]').press('Enter');
+const stored = await lp.evaluate(() => [sessionStorage.getItem('everland-dongji:emotions'), localStorage.length, document.cookie]);
+await lp.reload({ waitUntil: 'networkidle' });
+const afterReload = await lp.locator('[data-memory-list] li').allTextContents();
+const darkWords = await lp.locator('[data-dark-words] li').allTextContents();
+ok('감정: sessionStorage 저장, localStorage·쿠키 없음', !!stored[0] && JSON.parse(stored[0])[0].text === '티익스프레스 앞에서의 불안' && stored[1] === 0 && stored[2] === '', JSON.stringify(stored));
+ok('감정: 새로고침 후 목록과 어둠 속 글자 유지', afterReload.length === 1 && darkWords.length === 1, `${afterReload} / ${darkWords}`);
+await lp.locator('[data-memory-skip]').click();
+const cleared = await lp.evaluate(() => sessionStorage.getItem('everland-dongji:emotions'));
+ok('감정: 건너뛰기 → 저장된 감정 삭제', cleared === null);
+await lctx.close();
 
 await browser.close();
 ok('페이지 스크립트 오류 없음', errs.length === 0, errs.join(' | '));

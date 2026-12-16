@@ -3,7 +3,7 @@
  * Chapter 02 — 내려놓고 싶은 기억 · Figma 프레임 4 (1:13)
  * - 원 3개(24:3/4/6)를 3단계 입력 표시로 쓴다. 한 단계에 기억 하나.
  * - 안내문은 Figma에 영문만 있다. 한국어를 기본으로 두고 마우스·포커스·탭으로 영문 전환 (CLAUDE.md 10.2).
- * - 입력값은 이 탭의 메모리에만 둔다. 전송·저장하지 않는다.
+ * - 입력값은 이 탭의 sessionStorage에만 둔다(3D 맵으로 넘기기 위해, 탭을 닫으면 삭제). 전송하지 않는다.
  * - 버튼(내려놓기, 건너뛰기)은 Figma에 없어 신규 디자인. Figma 10:35 알약 버튼 문법을 따른다.
  */
 import Bi from '../Bi.astro';
@@ -43,8 +43,8 @@ import Bi from '../Bi.astro';
       />
     </div>
     <p class="help" id="memory-help">
-      적은 내용은 다음 장면의 어둠이 되었다가 사라집니다. 어디에도 저장되지 않습니다.
-      <span lang="en">Your words become the darkness in the next scene, then vanish. Nothing is saved.</span>
+      적은 내용은 다음 장면의 어둠이 되었다가 사라집니다. 이 탭에만 잠시 머물고, 탭을 닫으면 지워집니다.
+      <span lang="en">Your words become the darkness in the next scene, then vanish. They stay only in this tab and are erased when you close it.</span>
     </p>
     <p class="error" id="memory-error" role="alert" data-memory-error hidden>
       한 줄이라도 적어 주세요. 적고 싶지 않다면 ‘건너뛰기’를 눌러 주세요.
