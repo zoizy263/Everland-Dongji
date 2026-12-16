@@ -6,14 +6,58 @@
  * - 키보드: ←/→, PageUp/PageDown, Home/End (입력 중에는 동작하지 않는다).
  * - 감정·소원 입력과 오너먼트 선택 중([data-hscroll-lock] 안에 포커스)에는 가로 이동을 잠근다.
  * - 축소 모션: 부드러운 이동 대신 즉시 이동 + 짧은 페이드.
+ * 2026-12-18 최종 수정 1·3절:
+ * - 장의 위치를 '번호 × 화면 폭'으로 어림하지 않고 실제 장의 위치(소수점 포함)로 잰다. 브라우저 확대·축소에서
+ *   폭이 소수점이 되면 어림값이 조금씩 어긋나 이웃 장이 몇 픽셀 비쳐 보였다.
+ * - 스크롤이 멈추면(scrollend) 가장 가까운 장에 정확히 다시 맞춘다.
+ * - 지금 단계를 이 탭의 sessionStorage에 둔다. 동지 풍습·오시는 길 페이지를 보고 돌아오면 그 단계로 돌아온다.
  */
+import { KEYS } from './journey';
+
 const track = document.querySelector<HTMLElement>('main[data-hscroll]');
 const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 export const panels: HTMLElement[] = track ? Array.from(track.querySelectorAll<HTMLElement>('[data-panel]')) : [];
 
-const width = () => track?.clientWidth || window.innerWidth;
-export const currentIndex = () => (track ? Math.round(track.scrollLeft / width()) : 0);
+const PROGRESS_KEY = KEYS.step;
+
+/** 트랙 안에서 i번째 장의 왼쪽 끝(스크롤 좌표, 소수점 포함) */
+const leftOf = (i: number) => {
+  if (!track || !panels[i]) return 0;
+  return panels[i].getBoundingClientRect().left - track.getBoundingClientRect().left + track.scrollLeft;
+};
+export const currentIndex = () => {
+  if (!track || !panels.length) return 0;
+  const x = track.scrollLeft;
+  let best = 0;
+  let bestD = Infinity;
+  panels.forEach((_, i) => {
+    const d = Math.abs(leftOf(i) - x);
+    if (d < bestD) {
+      bestD = d;
+      best = i;
+    }
+  });
+  return best;
+};
+const stepOf = (i: number) => Number(panels[i]?.dataset.step ?? i + 1);
+const TOTAL_STEPS = () => Math.max(...panels.map((_, i) => stepOf(i)));
+
+function saveProgress(i: number) {
+  try {
+    sessionStorage.setItem(PROGRESS_KEY, String(stepOf(i)));
+  } catch {
+    /* 저장할 수 없으면 돌아왔을 때 처음 장면부터 본다 */
+  }
+}
+function savedIndex(): number {
+  try {
+    const step = Number(sessionStorage.getItem(PROGRESS_KEY));
+    return step ? panels.findIndex((_, i) => stepOf(i) === step) : -1;
+  } catch {
+    return -1;
+  }
+}
 export const panelOf = (el: Element | null) => (el ? panels.findIndex((p) => p.contains(el)) : -1);
 
 const listeners = new Set<(i: number) => void>();
@@ -27,7 +71,7 @@ export function goTo(i: number, opts: { instant?: boolean } = {}) {
   if (!track) return;
   const idx = Math.max(0, Math.min(panels.length - 1, i));
   const instant = opts.instant || reduce.matches;
-  track.scrollTo({ left: idx * width(), behavior: instant ? 'auto' : 'smooth' });
+  track.scrollTo({ left: leftOf(idx), behavior: instant ? 'auto' : 'smooth' });
   if (instant && reduce.matches && !opts.instant) {
     panels[idx].animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease' });
   }
@@ -59,9 +103,28 @@ if (track && panels.length) {
       // 화면 밖 섹션은 탭 순서에서 빼지 않는다(포커스가 들어오면 그 섹션으로 넘어간다)
       p.toggleAttribute('data-current', k === i);
     });
+    saveProgress(i);
     listeners.forEach((fn) => fn(i));
   };
   track.addEventListener('scroll', notify, { passive: true });
+
+  /* ---- 멈추면 정확히 맞춘다 ---- */
+  let settleTimer = 0;
+  const settle = () => {
+    const i = currentIndex();
+    const target = leftOf(i);
+    if (Math.abs(track.scrollLeft - target) > 0.5) track.scrollTo({ left: target, behavior: 'auto' });
+  };
+  if ('onscrollend' in window) track.addEventListener('scrollend', settle);
+  else
+    track.addEventListener(
+      'scroll',
+      () => {
+        window.clearTimeout(settleTimer);
+        settleTimer = window.setTimeout(settle, 180);
+      },
+      { passive: true },
+    );
 
   /* ---- 휠: 세로 → 가로 ---- */
   let acc = 0;
@@ -149,7 +212,12 @@ if (track && panels.length) {
   onPanelChange((i) => {
     if (prev) prev.disabled = i === 0;
     if (next) next.disabled = i === panels.length - 1;
-    if (count) count.textContent = `${i + 1} / ${panels.length}`;
+    if (count) {
+      const label = document.createElement('span');
+      label.className = 'visually-hidden';
+      label.textContent = 'Step ';
+      count.replaceChildren(label, `${stepOf(i)} / ${TOTAL_STEPS()}`);
+    }
   });
 
   /* ---- 주소의 #으로 바로 가기 (예: 3D 체험을 마치고 /#ch05) ---- */
@@ -169,13 +237,18 @@ if (track && panels.length) {
     history.replaceState(null, '', a.hash);
     goToElement(el);
   });
-  // 창 크기가 바뀌면 지금 섹션에 다시 맞춘다
+  // 창 크기·확대 비율이 바뀌면 지금 섹션에 다시 맞춘다
   let resizeIdx = 0;
   window.addEventListener('resize', () => {
     resizeIdx = last < 0 ? 0 : last;
     requestAnimationFrame(() => goTo(resizeIdx, { instant: true }));
   });
 
-  fromHash();
+  // 주소에 #이 없으면, 이 탭에서 보던 단계로 돌아간다(정보 페이지를 보고 돌아온 경우)
+  if (location.hash) fromHash();
+  else {
+    const i = savedIndex();
+    if (i > 0) goTo(i, { instant: true });
+  }
   notify();
 }

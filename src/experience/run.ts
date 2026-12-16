@@ -8,10 +8,15 @@
  *   everlandLighting.darken() / setAll(on) / setZone(0–3, on)
  *   everlandMap.setEmotions(string[]) (최대 4개, id = 순서) / removeEmotion(id) / getEmotions() / getMarkerObject(id)
  * 렌더 루프는 V7의 것 하나뿐이다. 이 파일은 V7이 프레임마다 부르는 onFrame에서 갱신한다.
+ * 2026-12-18 최종 수정 6절:
+ * - 액막이를 마치면(또는 매직트리로 건너뛰면) 적었던 부정적인 감정을 이 탭에서 지운다(journey.ts completeRitual).
+ * - 뒤로 가기 캐시(bfcache)로 돌아오면 안개·팥·조명·위치·진행이 남지 않도록 페이지를 새로 읽는다.
+ * - 끝나면 메인의 매직트리 단계(/#ch05)로 돌아간다.
  */
 import * as THREE from 'three';
 import '../v7/main.js';
-import { loadEmotions, markRemoved } from './emotions';
+import { clearEmotions, loadEmotions, markRemoved } from './emotions';
+import { completeRitual } from '../scripts/journey';
 import { BeanSystem, type Target } from './beans';
 import { ThrowDetector, pointerThrow, type ThrowEvent } from './gesture';
 import { ClearingController, type EmotionSlot } from './clearing';
@@ -351,6 +356,7 @@ function finish() {
   if (finished) return;
   finished = true;
   phase = 'complete';
+  completeRitual(); // 부정적인 감정은 여기서 지운다(공용 저장소에는 처음부터 보내지 않았다)
   lighting.setAll(true);
   hands?.stop();
   hands = null;
@@ -413,3 +419,15 @@ window.addEventListener('pagehide', () => {
   music.pause();
 });
 document.documentElement.dataset.v7 = 'ready';
+
+// 매직트리로 건너뛰어도 적었던 감정은 남기지 않는다
+document.querySelectorAll<HTMLAnchorElement>('[data-exp-skip]').forEach((a) =>
+  a.addEventListener('click', () => {
+    hands?.stop();
+    clearEmotions();
+  }),
+);
+// 뒤로 가기로 다시 들어오면 이전 진행(안개, 팥, 조명, 이동 위치)을 이어 보이지 않고 처음부터 시작한다
+window.addEventListener('pageshow', (e) => {
+  if (e.persisted) location.reload();
+});

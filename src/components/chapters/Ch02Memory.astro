@@ -5,13 +5,15 @@
  *   지난 단계(적은 단계)는 Figma에 없어 큰 문양을 꽃잎 크기로 줄여 보여 준다(신규).
  * - 배경: #081126 위에 문양 질감(37:15, -90° 회전) → 방사형 빛(2:11).
  * - 영어가 기본이고 마우스·포커스·탭으로 한국어 (최종 기획 2026-12-16).
- * - 다 적으면(또는 건너뛰면) 3D 체험 페이지(/experience/)로 넘어간다.
+ * - 다 적으면(또는 건너뛰면) 3D 체험 페이지(/experience/)로 넘어간다. (STEP 3 → 4)
+ * - 2026-12-18 최종 수정 1절: 화면 한 장에 맞춘다. 위는 메뉴바, 아래는 이전/다음 버튼 자리를 비우고
+ *   가운데 정렬한다. 화면이 낮으면 이 장 안에서만 세로로 스크롤된다(위가 잘리지 않도록 safe center).
  * - 입력값은 이 탭의 sessionStorage에만 둔다(3D 맵으로 넘기기 위해, 탭을 닫으면 삭제). 전송하지 않는다.
  * - 버튼(내려놓기, 건너뛰기)은 Figma에 없어 신규 디자인. Figma 10:35 알약 버튼 문법을 따른다.
  */
 import Bi from '../Bi.astro';
 ---
-<section class="ch02" id="ch02" aria-labelledby="ch02-title" data-chapter="2" data-panel>
+<section class="ch02" id="ch02" aria-labelledby="ch02-title" data-chapter="2">
   <div class="texture" aria-hidden="true"></div>
   <div class="glow" aria-hidden="true"></div>
   <h2 class="visually-hidden" id="ch02-title">Memories to Let Go · 내려놓고 싶은 기억</h2>
@@ -51,8 +53,8 @@ import Bi from '../Bi.astro';
       />
     </div>
     <p class="help" id="memory-help">
-      Your words become dark mist in the next scene, waiting to be cleared. They stay only in this tab and are erased when you close it.
-      <span lang="ko">적은 내용은 다음 장면에서 걷어 낼 검은 안개가 됩니다. 이 탭에만 잠시 머물고, 탭을 닫으면 지워집니다.</span>
+      Your words become dark mist in the next scene, waiting to be cleared. They stay only in this tab and are erased once the dark is cleared or the tab is closed.
+      <span lang="ko">적은 내용은 다음 장면에서 걷어 낼 검은 안개가 됩니다. 이 탭에만 잠시 머물고, 어둠을 걷어 내거나 탭을 닫으면 지워집니다.</span>
     </p>
     <p class="error" id="memory-error" role="alert" data-memory-error hidden>
       Write at least one line, or choose Skip.
@@ -74,12 +76,12 @@ import Bi from '../Bi.astro';
 <style>
   .ch02 {
     position: relative;
-    min-height: 100svh;
+    min-height: 100%; /* 가로 진행의 장(index.astro .panel-memory)을 채운다. 장식(빛, 질감)은 이 안에서 잘린다 */
+    flex: 1 0 auto;
     display: grid;
     justify-items: center;
-    align-content: start;
-    /* Figma 24:3 원의 y=343에 맞춘다 */
-    padding: max(calc(343 * var(--u)), 7rem) var(--gutter) var(--space-8);
+    align-content: safe center;
+    padding: var(--panel-pad-top) var(--gutter) var(--panel-pad-bottom);
     background: var(--night-950); /* Figma 2:9 */
     overflow: hidden;
     isolation: isolate;
@@ -220,6 +222,13 @@ import Bi from '../Bi.astro';
     justify-content: center;
     gap: var(--space-2);
     max-width: 100%;
+  }
+  @media (max-height: 820px) {
+    .prompt { margin-top: clamp(1rem, 3svh, 2rem); }
+    .field { margin-top: clamp(1rem, 3svh, 2rem); }
+    .help, .error { margin-top: 0.75rem; }
+    .actions { margin-top: 1rem; }
+    .written { margin-top: 0.75rem; }
   }
   .written :global(li) {
     max-width: 100%;

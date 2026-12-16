@@ -16,8 +16,8 @@ const viewports = [
   { name: 'tablet', width: 834, height: 1194, touch: true },
   { name: 'mobile', width: 390, height: 844, touch: true },
 ];
-const pages = ['/', '/animals/', '/attractions/', '/guide/', '/directions/'];
-const scenes = ['[data-scene="hero"]', '[data-scene="intro"]', '#customs-intro', '#ch04', '#ch02', '#ch05'];
+const pages = ['/', '/traditions/', '/directions/', '/animals/', '/attractions/', '/guide/'];
+const scenes = ['[data-scene="hero"]', '[data-scene="intro"]', '#ch02', '#ch03', '#ch05', '#ch06'];
 
 const browser = await chromium.launch();
 const report = [];

@@ -1,5 +1,5 @@
 /**
- * 방문객 소원 저장소 (2026-12-17 수정 요청 6절)
+ * 방문객 소원 저장소 (2026-12-17 수정 요청 6절, 2026-12-18 최종 수정 4·5절)
  *
  * - 공용 저장소: Supabase. SDK 없이 REST(PostgREST)로만 부른다.
  *   빌드 환경변수 PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY가 있을 때 켜진다.
@@ -7,20 +7,38 @@
  *   읽기(숨기지 않은 소원)와 추가만 되고, 고치기·지우기는 안 된다. service_role 키는 어디에도 넣지 않는다.
  * - 설정이 없으면 '이 브라우저에만 저장' 모드로 동작하고 화면에 그렇게 알린다(공유되지 않음).
  * - 액막이 단계의 감정(sessionStorage)은 여기로 절대 보내지 않는다.
+ * - 중복 저장 방지: 저장할 때 브라우저가 만든 id를 함께 보낸다. 버튼을 여러 번 누르거나 실패 후 다시 시도해도
+ *   같은 id라 두 번째 저장은 기본 키 충돌(409)로 막히고, 이미 저장된 그 소원을 돌려준다.
+ * - 오너먼트 자리(slot)와 매다는 점 좌표(pos_x/y/z)는 서버가 정해 저장한다. 다른 방문객의 자리를 덮어쓰지 않는다.
  */
+import { ANCHORS } from './anchors.ts';
+
 export interface Wish {
   id: string;
   text: string;
   design: number;
   created_at: string;
+  slot: number;
+  pos_x: number | null;
+  pos_y: number | null;
+  pos_z: number | null;
 }
 
 export interface WishStore {
   mode: 'shared' | 'local';
   list(): Promise<Wish[]>;
-  add(text: string, design: number): Promise<Wish>;
+  /** id: 브라우저가 만든 저장 키. 같은 id로 다시 불러도 한 번만 저장된다 */
+  add(text: string, design: number, id: string): Promise<Wish>;
   report(id: string): Promise<void>;
 }
+
+export const newWishId = () =>
+  typeof crypto !== 'undefined' && 'randomUUID' in crypto
+    ? crypto.randomUUID()
+    : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+        const r = (Math.random() * 16) | 0;
+        return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+      });
 
 export const MAX_WISH = 60;
 export const DESIGNS = 5;
@@ -61,12 +79,51 @@ export function mineIds(): Set<string> {
 }
 
 /* ---------- Supabase REST ---------- */
-export function supabaseStore(url: string, key: string, fetchImpl: typeof fetch = fetch): WishStore {
+const COLUMNS = 'id,text,design,created_at,slot,pos_x,pos_y,pos_z';
+const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+function normalize(w: Partial<Wish> & { id: string }, fallbackSlot: number): Wish {
+  return {
+    id: w.id,
+    text: String(w.text ?? ''),
+    design: clampDesign(w.design ?? 1),
+    created_at: String(w.created_at ?? ''),
+    slot: Number.isInteger(w.slot) ? (w.slot as number) : fallbackSlot,
+    pos_x: num(w.pos_x),
+    pos_y: num(w.pos_y),
+    pos_z: num(w.pos_z),
+  };
+}
+
+export class StoreError extends Error {
+  readonly kind: 'network' | 'server';
+  constructor(message: string, kind: 'network' | 'server') {
+    super(message);
+    this.kind = kind;
+  }
+}
+
+export function supabaseStore(url: string, key: string, fetchImpl: typeof fetch = (...a) => fetch(...a)): WishStore {
   const base = url.replace(/\/+$/, '') + '/rest/v1';
-  const headers = { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' };
-  const fail = async (res: Response, what: string) => {
-    if (res.ok) return;
-    throw new Error(`${what} failed (${res.status})`);
+  // 예전 anon 키(JWT, eyJ…)는 Authorization에도 넣는다. 새 publishable 키(sb_publishable_…)는 JWT가 아니라 apikey 헤더만 쓴다.
+  const headers: Record<string, string> = { apikey: key, 'Content-Type': 'application/json' };
+  if (key.startsWith('eyJ')) headers.Authorization = `Bearer ${key}`;
+  const call = async (path: string, init: RequestInit, what: string) => {
+    let res: Response;
+    try {
+      res = await fetchImpl(`${base}${path}`, { ...init, signal: AbortSignal.timeout?.(15000) });
+    } catch {
+      throw new StoreError(`${what}: network error`, 'network');
+    }
+    return res;
+  };
+  const fail = (res: Response, what: string) => {
+    if (!res.ok) throw new StoreError(`${what} failed (${res.status})`, 'server');
+  };
+  const one = async (id: string) => {
+    const res = await call(`/wishes?select=${COLUMNS}&id=eq.${encodeURIComponent(id)}`, { headers }, 'Loading the wish');
+    fail(res, 'Loading the wish');
+    const [w] = (await res.json()) as Wish[];
+    return w;
   };
   return {
     mode: 'shared',
@@ -74,56 +131,69 @@ export function supabaseStore(url: string, key: string, fetchImpl: typeof fetch 
       const all: Wish[] = [];
       // 많아져도 한 번에 1000개씩 끝까지 받는다(지우지 않고 쌓인다)
       for (let from = 0; ; from += 1000) {
-        const res = await fetchImpl(`${base}/wishes?select=id,text,design,created_at&order=created_at.asc,id.asc`, {
+        const res = await call(`/wishes?select=${COLUMNS}&order=slot.asc,created_at.asc,id.asc`, {
           headers: { ...headers, Range: `${from}-${from + 999}`, 'Range-Unit': 'items' },
-        });
-        await fail(res, 'Loading wishes');
+        }, 'Loading wishes');
+        fail(res, 'Loading wishes');
         const page = (await res.json()) as Wish[];
-        all.push(...page.map((w) => ({ ...w, design: clampDesign(w.design) })));
+        all.push(...page.map((w, i) => normalize(w, from + i)));
         if (page.length < 1000) break;
       }
       return all;
     },
-    async add(text, design) {
-      const res = await fetchImpl(`${base}/wishes?select=id,text,design,created_at`, {
+    async add(text, design, id) {
+      const res = await call(`/wishes?select=${COLUMNS}`, {
         method: 'POST',
         headers: { ...headers, Prefer: 'return=representation' },
-        body: JSON.stringify({ text, design: clampDesign(design) }),
-      });
-      await fail(res, 'Saving the wish');
+        body: JSON.stringify({ id, text, design: clampDesign(design) }),
+      }, 'Saving the wish');
+      if (res.status === 409) {
+        // 같은 id가 이미 저장됨(앞선 시도가 실제로는 성공): 저장된 그 소원을 돌려준다
+        const w = await one(id);
+        if (w) return normalize(w, w.slot);
+      }
+      fail(res, 'Saving the wish');
       const [w] = (await res.json()) as Wish[];
-      return w;
+      if (!w) throw new StoreError('Saving the wish: empty response', 'server');
+      return normalize(w, w.slot);
     },
     async report(id) {
-      const res = await fetchImpl(`${base}/wish_reports`, {
+      const res = await call(`/wish_reports`, {
         method: 'POST',
         headers: { ...headers, Prefer: 'return=minimal' },
         body: JSON.stringify({ wish_id: id }),
-      });
-      await fail(res, 'Reporting');
+      }, 'Reporting');
+      fail(res, 'Reporting');
     },
   };
 }
 
-/* ---------- 설정이 없을 때: 이 브라우저에만 ---------- */
+/* ---------- 설정이 없을 때: 이 브라우저에만 (공유되지 않음, 화면에 알린다) ---------- */
 export function localStore(storage: Storage = localStorage): WishStore {
   const KEY = 'everland-dongji:wishes-local';
-  const read = (): (Wish & { hidden?: boolean })[] => {
+  type Row = Wish & { hidden?: boolean };
+  const read = (): Row[] => {
     try {
-      return JSON.parse(storage.getItem(KEY) ?? '[]');
+      const rows = JSON.parse(storage.getItem(KEY) ?? '[]') as Row[];
+      return rows.map((w, i) => ({ ...normalize(w, i), hidden: w.hidden }));
     } catch {
       return [];
     }
   };
-  const write = (items: (Wish & { hidden?: boolean })[]) => storage.setItem(KEY, JSON.stringify(items));
+  const write = (items: Row[]) => storage.setItem(KEY, JSON.stringify(items));
   return {
     mode: 'local',
     async list() {
-      return read().filter((w) => !w.hidden);
+      return read().filter((w) => !w.hidden).sort((a, b) => a.slot - b.slot);
     },
-    async add(text, design) {
-      const w: Wish = { id: crypto.randomUUID(), text, design: clampDesign(design), created_at: new Date().toISOString() };
-      write([...read(), w]);
+    async add(text, design, id) {
+      const rows = read();
+      const existing = rows.find((w) => w.id === id);
+      if (existing) return existing;
+      const slot = rows.reduce((m, w) => Math.max(m, w.slot + 1), 0);
+      const [x, y, z] = ANCHORS[slot % ANCHORS.length];
+      const w: Wish = { id, text, design: clampDesign(design), created_at: new Date().toISOString(), slot, pos_x: x, pos_y: y, pos_z: z };
+      write([...rows, w]);
       return w;
     },
     async report(id) {

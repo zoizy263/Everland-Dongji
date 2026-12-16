@@ -4,10 +4,11 @@
  * - 기본은 한국어(나눔명조 ExtraBold 30px). 마우스가 항목에 다가오거나 올라가면 같은 칸에서 영어(Roboto Mono Italic 20px)로 바뀐다.
  * - Figma에서 한글 아래 적힌 영문은 표기 참고용이었다(사용자 확인 2026-12-09). 화면에는 한 줄만 보인다.
  * - 햄버거(14:47)는 전체 메뉴 시트를 연다. 좁은 화면에서는 이것이 유일한 메뉴다.
+ * - 시트에는 '한국의 동지 풍습' 정보 페이지가 더 있다(2026-12-18 최종 수정 3절, SHEET_NAV).
  */
 import Logo from './Logo.astro';
 import Bi from './Bi.astro';
-import { NAV } from '../data/site';
+import { NAV, SHEET_NAV } from '../data/site';
 
 interface Props { current?: string }
 const { current = '' } = Astro.props;
@@ -52,7 +53,7 @@ const isCurrent = (href: string) => !!current && (href === '/' ? current === '/'
       </button>
     </div>
     <ul class="sheet-list">
-      {NAV.map((item) => (
+      {SHEET_NAV.map((item) => (
         <li>
           <a href={item.href} aria-current={isCurrent(item.href) ? 'page' : undefined}>
             <span class="sheet-ko" lang="ko">{item.ko}</span>

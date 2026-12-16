@@ -6,11 +6,21 @@ export interface NavItem {
 
 /**
  * 상단 메뉴 (2026-12-17 수정 요청 2절: 두 항목만).
- * 동물 이야기·볼거리·이용안내 페이지는 지우지 않았지만 메뉴에서는 뺐다. 동지 설명과 풍습은 '동지의 밤' 안에 있다.
+ * 동물 이야기·볼거리·이용안내 페이지는 지우지 않았지만 메뉴에서는 뺐다.
  */
 export const NAV: NavItem[] = [
   { href: '/', ko: '동지의 밤', en: 'Dongji Night' },
   { href: '/directions/', ko: '오시는 길', en: 'Directions' },
+];
+
+/**
+ * 햄버거(전체 메뉴) 시트 (2026-12-18 최종 수정 3절): 상단 두 항목 + 독립 정보 페이지 '한국의 동지 풍습'.
+ * 동지 풍습 설명은 메인 체험 과정에서 빼서 이 페이지로 옮겼다.
+ */
+export const SHEET_NAV: NavItem[] = [
+  NAV[0],
+  { href: '/traditions/', ko: '한국의 동지 풍습', en: 'Dongji Traditions' },
+  NAV[1],
 ];
 
 export const DISCLAIMER = {

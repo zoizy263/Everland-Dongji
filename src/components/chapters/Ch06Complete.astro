@@ -1,0 +1,103 @@
+---
+/**
+ * STEP 6 — 체험 완료와 다시 체험하기 · 신규 디자인(사용자 확인 필요, 2026-12-18 최종 수정 2·6절)
+ * - 원화: 어둠이 걷힌 뒤 밝아진 에버랜드(ch03-park-bright, Ch04 풍습 장에서 쓰던 사용자 원화) 위에 밤색 베일.
+ * - '다시 체험하기'는 이 탭의 감정·진행 상태만 지우고 처음 장면으로 돌아간다(src/scripts/journey.ts).
+ *   매직트리에 건 소원과 오너먼트(공용 저장소)는 지우지 않는다.
+ */
+import Bi from '../Bi.astro';
+---
+<section class="ch06" id="ch06" aria-labelledby="ch06-title" data-chapter="6">
+  <img
+    class="ch06-img"
+    src="/images/ch03-park-bright-1440.webp"
+    srcset="/images/ch03-park-bright-960.webp 960w, /images/ch03-park-bright-1440.webp 1440w, /images/ch03-park-bright-2172.webp 2172w"
+    sizes="100vw"
+    width="2172"
+    height="724"
+    alt=""
+    loading="lazy"
+    decoding="async"
+  />
+  <div class="ch06-veil" aria-hidden="true"></div>
+
+  <div class="ch06-copy">
+    <div class="bi-host ch06-head" tabindex="0" data-bi-tap>
+      <h2 class="ch06-title" id="ch06-title"><Bi en="Your Longest Night Is Complete" ko="동지의 밤 체험을 마쳤습니다" /></h2>
+      <Bi
+        as="p"
+        block
+        class="ch06-lede"
+        en="You let go of the year's worries, cleared the dark with red beans and hung a wish on the Magic Tree. From tonight the days grow longer again."
+        ko="한 해의 걱정을 내려놓고, 붉은 팥으로 어둠을 걷어 내고, 매직트리에 소망을 걸었습니다. 오늘 밤을 지나면 낮이 다시 길어집니다."
+      />
+    </div>
+
+    <div class="ch06-actions">
+      <button class="pill ch06-replay" type="button" data-replay><Bi self en="Experience again" ko="다시 체험하기" /></button>
+      <a class="text-button" href="/magic-tree/"><Bi self en="Visit the Magic Tree plaza" ko="매직트리 광장 보기" /></a>
+      <a class="text-button" href="/traditions/"><Bi self en="Korean Dongji traditions" ko="한국의 동지 풍습" /></a>
+    </div>
+    <p class="ch06-note">
+      Experience again clears the memories and progress kept in this tab. Wishes on the Magic Tree stay where they are.
+      <span lang="ko">다시 체험하기는 이 탭에 남은 기억과 진행 상태만 지웁니다. 매직트리에 건 소원은 그대로 남습니다.</span>
+    </p>
+  </div>
+</section>
+
+<style>
+  .ch06 {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: grid;
+    min-height: 100%;
+    background: var(--night-900);
+    color: var(--text-strong);
+  }
+  .ch06-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 70%;
+    z-index: -2;
+  }
+  .ch06-veil {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(180deg, rgb(12 14 28 / 0.85), rgb(12 14 28 / 0.68) 50%, rgb(12 14 28 / 0.94));
+  }
+  .ch06-copy {
+    display: grid;
+    justify-items: center;
+    align-content: safe center;
+    gap: clamp(1rem, 3.2svh, 2rem);
+    padding: var(--panel-pad-top) var(--gutter) var(--panel-pad-bottom);
+    text-align: center;
+  }
+  .ch06-head { display: grid; gap: clamp(0.75rem, 2.4svh, 1.5rem); justify-items: center; border-radius: 6px; }
+  .ch06-title {
+    font-family: var(--font-story-en);
+    font-weight: 600;
+    font-size: clamp(1.75rem, min(calc(64 * var(--u)), 7svh), 4rem);
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+  .ch06-title :global([lang='ko']) { font-family: var(--font-story-ko); font-weight: 700; }
+  .ch06-head :global(.ch06-lede) {
+    max-width: 34em;
+    font-size: clamp(1rem, calc(22 * var(--u)), 1.375rem);
+    line-height: 1.65;
+    color: var(--text);
+    word-break: keep-all;
+  }
+  .ch06-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-3) var(--space-5); }
+  .ch06-actions .text-button { color: var(--text); }
+  .ch06-replay { font-size: clamp(1.0625rem, calc(26 * var(--u)), 1.5rem); cursor: pointer; }
+  .ch06-note { margin: 0; max-width: 52ch; word-break: keep-all; text-shadow: 0 1px 6px rgb(12 14 28 / 0.9); font-family: var(--font-ui); font-size: 0.8125rem; line-height: 1.55; color: var(--text-muted); }
+  .ch06-note span { display: block; font-family: var(--font-body); }
+</style>
