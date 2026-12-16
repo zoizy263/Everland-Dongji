@@ -1,43 +1,52 @@
 /**
  * V6 나무에 오너먼트를 거는 자리 (렌더러와 무관한 순수 계산, tests/magic-tree.test.ts)
  *
- * V6 나무의 실제 치수(src/v6/main.js)에서 정했다:
- * - 나뭇잎 덩어리는 반지름 0–10, 높이 약 7.0 위에 있다 → 오너먼트는 그 아래(꼭대기 6.8 이하)에 둔다.
- * - 굵은 가지는 반지름 1.5–3.5를 지난다 → 오너먼트는 반지름 5.2–5.6에 둔다(가지와 화단 위, 걷는 길 6.2 안쪽).
- * - 한 화면(페이지)에 60개. 각 오너먼트는 자기 각도(6°)를 가지므로 줄이 서로의 오너먼트를 지나지 않는다.
- *   반지름 5.2에서 6°는 약 0.54로 오너먼트 폭 0.42보다 넓어 겹치지 않는다.
- * - 이웃한 각도는 높이를 엇갈리게 해 한 줄로 늘어서 보이지 않게 한다.
- * 소원이 60개를 넘으면 지우지 않고 다음 페이지로 넘긴다(만든 순서대로, 자리는 바뀌지 않는다).
+ * 2026-12-18 최종 수정 5절: 나무 아래 빈 공중에 늘어선 고리 배치를 버리고,
+ * V6 나무의 실제 잎 덩어리 아래쪽 면에서 고른 매다는 점(anchors.ts, scripts/tree/make-anchors.mjs)에 짧은 줄로 매단다.
+ * - 자리 번호(slot)는 공용 저장소가 소원마다 순서대로 정해 함께 저장한다(supabase/schema.sql).
+ *   매다는 점 좌표(pos)도 저장하므로 새로고침, 재접속, 다른 기기에서도 같은 자리에 걸린다.
+ * - 좌표는 나무 밑동을 원점으로 한 3D 장면 단위라 화면 크기와 무관하게 나무에 대한 위치가 같다.
+ * - 한 화면(페이지)에 60개. 61번째부터는 다음 페이지의 같은 자리에 걸린다(지우거나 덮어쓰지 않는다).
  */
-export const PER_PAGE = 60;
-export const ORNAMENT_W = 0.42;
-export const ORNAMENT_H = 0.71; // 이미지 160×270 비율
-export const STRING_TOP = 7.4; // 잎 덩어리 안쪽으로 들어가 가지에 묶인 것처럼 보인다
+import { ANCHORS } from './anchors.ts';
 
-const ROWS = [3.3, 5.5, 4.0, 6.05, 4.75]; // 이웃끼리 높이가 엇갈리는 순서
-const RADII = [5.2, 5.6];
+export const PER_PAGE = ANCHORS.length; // 60
+export const ORNAMENT_W = 0.5;
+export const ORNAMENT_H = 0.84; // 이미지 160×270 비율 (2026-12-18: 잎 아래에서도 무늬가 보이도록 0.42 → 0.5 폭)
+export const STRING = 0.28; // 잎 덩어리 아래 면에서 오너먼트 꼭대기까지
 
-export interface Slot {
-  x: number;
-  y: number;
-  z: number;
-  /** 줄 위쪽 끝 높이 */
-  top: number;
-  angle: number;
+export interface Placed {
+  slot: number;
+  pos_x?: number | null;
+  pos_y?: number | null;
+  pos_z?: number | null;
 }
 
-export function slotFor(indexInPage: number): Slot {
-  const i = ((indexInPage % PER_PAGE) + PER_PAGE) % PER_PAGE;
-  // 앞쪽(카메라 시작 방향 +z)부터 채운다: 0, +6°, −6°, +12°, …
-  const k = i === 0 ? 0 : Math.ceil(i / 2) * (i % 2 ? 1 : -1);
-  const angle = Math.PI / 2 + (k * 2 * Math.PI) / PER_PAGE;
-  const y = ROWS[i % ROWS.length];
-  const r = RADII[Math.floor(i / ROWS.length) % RADII.length];
-  return { x: Math.cos(angle) * r, y, z: Math.sin(angle) * r, top: STRING_TOP, angle };
+/** 매다는 점(줄 위 끝) */
+export function anchorFor(slot: number): { x: number; y: number; z: number } {
+  const i = ((slot % PER_PAGE) + PER_PAGE) % PER_PAGE;
+  const [x, y, z] = ANCHORS[i];
+  return { x, y, z };
 }
 
-export const pageCount = (total: number) => Math.max(1, Math.ceil(total / PER_PAGE));
-export const pageOfIndex = (index: number) => Math.floor(index / PER_PAGE);
-export function pageItems<T>(items: T[], page: number): T[] {
-  return items.slice(page * PER_PAGE, page * PER_PAGE + PER_PAGE);
+/** 저장된 좌표가 있으면 그것을, 없으면(예전 자료) 자리 번호로 계산한 점을 쓴다 */
+export function attachPoint(w: Placed): { x: number; y: number; z: number } {
+  if ([w.pos_x, w.pos_y, w.pos_z].every((v) => typeof v === 'number' && Number.isFinite(v))) {
+    return { x: w.pos_x!, y: w.pos_y!, z: w.pos_z! };
+  }
+  return anchorFor(w.slot);
+}
+
+/** 오너먼트 가운데: 매다는 점에서 줄 길이와 오너먼트 반 높이만큼 아래 */
+export function ornamentCenter(w: Placed) {
+  const a = attachPoint(w);
+  return { x: a.x, y: a.y - STRING - ORNAMENT_H / 2, z: a.z, top: a.y };
+}
+
+export const pageOfSlot = (slot: number) => Math.floor(Math.max(0, slot) / PER_PAGE);
+export function pageCount(items: Placed[]): number {
+  return items.reduce((m, w) => Math.max(m, pageOfSlot(w.slot) + 1), 1);
+}
+export function pageItems<T extends Placed>(items: T[], page: number): T[] {
+  return items.filter((w) => pageOfSlot(w.slot) === page);
 }

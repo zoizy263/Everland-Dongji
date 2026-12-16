@@ -119,3 +119,13 @@ const onScroll = () => {
 window.addEventListener('scroll', onScroll, { passive: true });
 track?.addEventListener('scroll', onScroll, { passive: true, capture: true });
 onScroll();
+
+/* ---------- 5. 메뉴바 높이 (2026-12-18 최종 수정 1절) ---------- */
+// 가로 진행의 각 장은 이 높이만큼 위를 비우고 내용을 놓는다. 확대·축소와 창 크기에 따라 다시 잰다.
+const header = document.querySelector<HTMLElement>('[data-header]');
+if (header) {
+  const measure = () => root.style.setProperty('--header-h', `${Math.ceil(header.getBoundingClientRect().height)}px`);
+  measure();
+  window.addEventListener('resize', measure);
+  if (typeof ResizeObserver === 'function') new ResizeObserver(measure).observe(header);
+}

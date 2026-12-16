@@ -2,9 +2,9 @@
 import Base from '../layouts/Base.astro';
 import Ch01Night from '../components/chapters/Ch01Night.astro';
 import Ch02Memory from '../components/chapters/Ch02Memory.astro';
-import CustomsIntro from '../components/chapters/CustomsIntro.astro';
-import Ch04Customs from '../components/chapters/Ch04Customs.astro';
+import Ch03Gate from '../components/chapters/Ch03Gate.astro';
 import Ch05Tree from '../components/chapters/Ch05Tree.astro';
+import Ch06Complete from '../components/chapters/Ch06Complete.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 ---
 <Base
@@ -15,28 +15,35 @@ import SiteFooter from '../components/SiteFooter.astro';
 >
   <link slot="head" rel="preload" as="image" href="/images/ch01-panorama-2228.webp" imagesrcset="/images/ch01-panorama-960.webp 960w, /images/ch01-panorama-1440.webp 1440w, /images/ch01-panorama-2228.webp 2228w" imagesizes="316vh" />
   <!--
-    가로 진행 (2026-12-17 수정 요청 4절)
-    STEP 1 메인(Ch01 히어로) → STEP 2 동지 소개·액막이 풍습(Ch01 소개, 동지 풍습 설명, 한국의 동지 풍습)
-    → STEP 3 감정 입력(Ch02) → STEP 4–6 /experience/ (V7 3D)
-    → STEP 7–8 소원과 오너먼트(Ch05) → STEP 9–10 /magic-tree/ (V6 3D)
+    가로 진행 — 메인 체험 6단계 (2026-12-18 최종 수정 2절)
+    1 메인(Ch01 히어로) → 2 동지 소개(Ch01 소개) → 3 감정 놓기(Ch02)
+    → 4 3D 팥 액막이(Ch03 입구 → /experience/, 끝나면 /#ch05로 돌아온다)
+    → 5 매직트리 소원·오너먼트(Ch05 → /magic-tree/ 광장) → 6 체험 완료·다시 체험하기(Ch06)
+    동지 풍습 상세 설명(팥, 팥죽, 액막이, 달력·24절기)은 독립 정보 페이지 /traditions/로 옮겼다(단계에 넣지 않는다).
   -->
   <Ch01Night />
-  <CustomsIntro />
-  <Ch04Customs />
-  <Ch02Memory />
-  <div class="panel-tree" data-panel>
+  <div class="panel-memory" data-panel data-step="3">
+    <Ch02Memory />
+  </div>
+  <div class="panel-gate" data-panel data-step="4">
+    <Ch03Gate />
+  </div>
+  <div class="panel-tree" data-panel data-step="5">
     <Ch05Tree />
+  </div>
+  <div class="panel-done" data-panel data-step="6">
+    <Ch06Complete />
     <SiteFooter />
   </div>
 
-  <nav class="hs-nav" aria-label="섹션 이동 (Sections)" slot="after-main">
+  <nav class="hs-nav" aria-label="체험 단계 이동 (Steps)" slot="after-main">
     <button class="hs-btn" type="button" data-hs-prev>
-      <span class="visually-hidden">이전 섹션 (Previous section)</span>
+      <span class="visually-hidden">이전 단계 (Previous step)</span>
       <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" stroke-width="1.75" /></svg>
     </button>
-    <span class="hs-count" data-hs-count aria-live="polite">1 / 6</span>
+    <span class="hs-count" data-hs-count aria-live="polite"><span class="visually-hidden">Step </span>1 / 6</span>
     <button class="hs-btn" type="button" data-hs-next>
-      <span class="visually-hidden">다음 섹션 (Next section)</span>
+      <span class="visually-hidden">다음 단계 (Next step)</span>
       <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.75" /></svg>
     </button>
   </nav>
@@ -55,9 +62,15 @@ import SiteFooter from '../components/SiteFooter.astro';
     overflow: hidden;
     overscroll-behavior: none;
   }
+  /* 장 안쪽 여백: 위는 고정 메뉴바 높이(site.ts가 --header-h로 잰다), 아래는 이전/다음 버튼 자리 */
+  body.is-horizontal {
+    --panel-pad-top: calc(var(--header-h, 6rem) + clamp(0.5rem, 2svh, 1.5rem));
+    --panel-pad-bottom: calc(44px + 0.5rem + max(28 * var(--u), 12px) + clamp(0.75rem, 2svh, 1.5rem) + env(safe-area-inset-bottom));
+  }
   .h-track {
     display: flex;
     height: 100dvh;
+    width: 100%;
     overflow-x: auto;
     overflow-y: hidden;
     scroll-snap-type: x mandatory;
@@ -83,12 +96,17 @@ import SiteFooter from '../components/SiteFooter.astro';
     background-color: var(--night-900);
   }
   .h-track [data-panel]::-webkit-scrollbar { display: none; }
-  /* 좁은 화면: 떠 있는 이전/다음 버튼이 장의 마지막 줄을 가리지 않도록 끝에 여백을 둔다 */
-  @media (max-width: 760px) {
-    .h-track [data-panel]::after { content: ''; display: block; height: calc(76px + env(safe-area-inset-bottom)); }
-    .h-track > .ch01 > [data-panel]::after { display: none; }
-  }
-  .panel-tree { background: var(--night-900); }
+  /* 장은 정확히 화면 한 장: 안의 내용은 장 높이를 채우고(min-height: 100%), 넘치면 그 장 안에서만 세로로 스크롤 */
+  .h-track > [data-panel],
+  .h-track > .ch01 > [data-panel] { min-width: 0; }
+  .panel-memory, .panel-gate, .panel-tree, .panel-done { display: flex; flex-direction: column; background: var(--night-900); }
+  .panel-memory { background: var(--night-950); }
+  /* 첫 장면(히어로)은 그림 한 장: 세로로 움직이지 않는다 */
+  .h-track .scene-hero[data-panel] { overflow: hidden; }
+  .panel-memory > *, .panel-gate > *, .panel-tree > * { flex: 1 0 auto; }
+  /* 포커스·오류로 장 안이 스크롤될 때 상단 메뉴와 하단 단계 버튼 뒤에 숨지 않게 */
+  .panel-memory, .panel-gate, .panel-tree, .panel-done { scroll-padding-block: var(--panel-pad-top) var(--panel-pad-bottom); }
+  .panel-done > .ch06 { flex: 1 0 100%; }
 
   .hs-nav {
     position: fixed;

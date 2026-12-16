@@ -8,7 +8,8 @@ const ok = (name, pass, detail = '') => results.push(`${pass ? 'PASS' : 'FAIL'} 
 process.on('uncaughtException', (e) => { ok('스크립트 실행', false, e.message.split('\n')[0]); console.log(results.join('\n')); process.exit(1); });
 
 const MOCK = process.env.MOCK ?? 'http://127.0.0.1:54321'; // scripts/verify/mock-supabase.mjs (공용 저장소 모드로 빌드했을 때)
-const idx = (pg) => pg.evaluate(() => { const t = document.querySelector('main[data-hscroll]'); return Math.round(t.scrollLeft / t.clientWidth); });
+// 지금 장: 왼쪽 끝이 화면 왼쪽(0)에 가장 가까운 장
+const idx = (pg) => pg.evaluate(() => { const ps = [...document.querySelectorAll('main[data-hscroll] [data-panel]')]; let b = 0; ps.forEach((p, i) => { if (Math.abs(p.getBoundingClientRect().left) < Math.abs(ps[b].getBoundingClientRect().left)) b = i; }); return b; });
 const panelIndex = (pg, sel) => pg.evaluate((sel) => [...document.querySelectorAll('main [data-panel]')].findIndex((p) => p.contains(document.querySelector(sel))), sel);
 const settle = (pg) => pg.waitForTimeout(1100);
 
@@ -39,49 +40,49 @@ ok('메뉴 벗어나면 영어(기본)', (await link.locator('[data-bi]').getAtt
 const navTexts = await page.locator('.primary .nav-link [lang=en]').allTextContents();
 ok('상단 메뉴 두 항목 (Dongji Night / Directions)', navTexts.join('|') === 'Dongji Night|Directions', navTexts.join('|'));
 const sheetTexts = await page.locator('.sheet-list [lang=en]').allTextContents();
-ok('전체 메뉴 시트도 같은 두 항목', sheetTexts.join('|') === 'Dongji Night|Directions', sheetTexts.join('|'));
+ok('전체 메뉴 시트: 두 항목 + 한국의 동지 풍습', sheetTexts.join('|') === 'Dongji Night|Dongji Traditions|Directions', sheetTexts.join('|'));
 
 // 2. 가로 진행: 스크롤바 없음, Ch01 5초 자동 전환
 const bars = await page.evaluate(() => { const t = document.querySelector('main[data-hscroll]'); return { docV: document.documentElement.scrollHeight > innerHeight, docH: document.documentElement.scrollWidth > innerWidth, trackBar: t.offsetHeight - t.clientHeight, panels: t.querySelectorAll('[data-panel]').length }; });
-ok('가로 트랙: 페이지 세로·가로 스크롤바 없음, 섹션 6장', !bars.docV && !bars.docH && bars.trackBar === 0 && bars.panels === 6, JSON.stringify(bars));
+ok('가로 트랙: 페이지 세로·가로 스크롤바 없음, 체험 6단계 = 6장', !bars.docV && !bars.docH && bars.trackBar === 0 && bars.panels === 6, JSON.stringify(bars));
 await page.waitForTimeout(5600);
 ok('Ch01 약 5초 후 소개 장면(2번째 장)으로 가로 이동', (await idx(page)) === 1, `index=${await idx(page)}`);
 
-// 3. Begin the Story → 동지 풍습 소개
+// 3. Begin the Story → 감정 놓기 (동지 풍습 상세는 메인 과정에서 빠졌다)
 await page.click('[data-begin]');
 await settle(page);
-ok('Begin the Story → 동지 풍습 소개(3번째 장)', (await idx(page)) === (await panelIndex(page, '#customs-intro')), `index=${await idx(page)}`);
+ok('Begin the Story → 감정 놓기(3번째 장)', (await idx(page)) === 2 && (await panelIndex(page, '#ch02')) === 2, `index=${await idx(page)}`);
+ok('메인 과정에 동지 풍습 상세 장면 없음', await page.evaluate(() => !document.querySelector('main #customs-intro, main #ch04')));
 
 // 3-b. 휠·키보드·버튼으로 넘기기
 await page.mouse.move(720, 450);
 await page.mouse.wheel(0, -120);
 await settle(page);
-ok('휠(세로) → 이전 장으로 가로 이동 (화면 높이에 맞는 장)', (await idx(page)) === 1, `index=${await idx(page)}`);
+ok('휠(세로) → 이전 장으로 가로 이동', (await idx(page)) === 1, `index=${await idx(page)}`);
 await page.mouse.wheel(0, 120);
 await settle(page);
 ok('휠(세로) → 다음 장으로 가로 이동', (await idx(page)) === 2, `index=${await idx(page)}`);
-const ch04Panel = await panelIndex(page, '#ch04');
 await page.click('[data-hs-next]');
+await settle(page);
+ok('다음 버튼 → 3D 액막이 입구(4단계), 진행 표시 갱신', (await idx(page)) === 3 && (await page.locator('[data-hs-count]').textContent()) === 'Step 4 / 6', await page.locator('[data-hs-count]').textContent());
+await page.locator('body').press('ArrowLeft');
+await settle(page);
+ok('키보드 ← → 이전 장', (await idx(page)) === 2, `index=${await idx(page)}`);
+await page.locator('body').press('End');
 await settle(page);
 await page.mouse.move(720, 450);
 await page.mouse.wheel(0, 120);
 await settle(page);
-const inner = await page.evaluate((i) => document.querySelectorAll('main [data-panel]')[i].scrollTop, ch04Panel);
-ok('긴 장에서는 휠이 먼저 장 안을 세로로 내린다', (await idx(page)) === ch04Panel && inner > 0, `index=${await idx(page)}, scrollTop=${inner}`);
-await page.locator('body').press('ArrowLeft');
-await settle(page);
-ok('키보드 ← → 이전 장', (await idx(page)) === ch04Panel - 1, `index=${await idx(page)}`);
-await page.click('[data-hs-next]');
-await settle(page);
-ok('다음 버튼 → 다음 장, 진행 표시 갱신', (await idx(page)) === ch04Panel && (await page.locator('[data-hs-count]').textContent()) === `${ch04Panel + 1} / 6`, await page.locator('[data-hs-count]').textContent());
+const inner = await page.evaluate(() => document.querySelectorAll('main [data-panel]')[5].scrollTop);
+ok('내용이 긴 장(완료+푸터)에서는 휠이 먼저 장 안을 세로로 내린다', (await idx(page)) === 5 && inner > 0, `index=${await idx(page)}, scrollTop=${inner}`);
 await page.mouse.wheel(60, 0); // 트랙패드 가로 쓸기는 브라우저 기본 스크롤 + 스냅
 await settle(page);
-ok('트랙패드 가로 쓸기 → 스냅으로 장에 맞춤', await page.evaluate(() => { const t = document.querySelector('main[data-hscroll]'); return t.scrollLeft % t.clientWidth === 0; }));
+ok('트랙패드 가로 쓸기 → 스냅으로 장에 정확히 맞춤', await page.evaluate(() => [...document.querySelectorAll('main [data-panel]')].some((p) => Math.abs(p.getBoundingClientRect().left) < 0.5)));
 
 // 4. Ch02 입력 중에는 넘어가지 않는다 → 3개 입력 → /experience/
+await page.goto(BASE + '/#ch02', { waitUntil: 'networkidle' });
+await page.waitForTimeout(300);
 const ch02Panel = await panelIndex(page, '#ch02');
-await page.click('[data-hs-next]');
-await settle(page);
 await page.click('[data-memory-input]');
 await page.mouse.wheel(0, 400);
 await settle(page);
@@ -95,14 +96,14 @@ for (const t of ['시험이 걱정됐다', '친구와 다퉜던 일', '아주아
   await page.keyboard.press('Enter');
 }
 await page.waitForURL('**/experience/', { timeout: 5000 }).catch(() => {});
-ok('3개 입력 → /experience/ 로 이동', new URL(page.url()).pathname === '/experience/', page.url());
+ok('감정 놓기 3개 입력 → 3D 액막이(/experience/)로 이동', new URL(page.url()).pathname === '/experience/', page.url());
 const carried = await page.evaluate(() => JSON.parse(sessionStorage.getItem('everland-dongji:emotions') ?? '[]').length);
 ok('감정 3개가 체험 페이지로 이어짐 (sessionStorage)', carried === 3, `count=${carried}`);
 
 // 5. 체험 완료 링크(/#ch05) → 소원 장 → 오너먼트 고르기 → 공용 저장소 → V6 광장
 await page.goto(BASE + '/#ch05', { waitUntil: 'networkidle' });
 await page.waitForTimeout(400);
-ok('/#ch05 → 마지막 장(소원)으로 바로 열림', (await idx(page)) === 5, `index=${await idx(page)}`);
+ok('/#ch05 → 매직트리 단계(5단계)로 바로 열림', (await idx(page)) === 4 && (await page.locator('[data-hs-count]').textContent()) === 'Step 5 / 6', `index=${await idx(page)}`);
 const choices = await page.locator('[data-ornament-choice]').count();
 ok('오너먼트 디자인 5종 선택지', choices === 5, `count=${choices}`);
 ok('소원 공개·개인정보 주의 안내가 입력창 옆에 있음', await page.locator('#wish-public').isVisible());
@@ -129,8 +130,8 @@ const mineGlow = await page.evaluate((id) => { const g = window.magicTreeScene.t
 ok('V6 광장: 내 오너먼트가 고른 디자인으로 걸리고 은은하게 빛남', !!mineGlow && mineGlow.mine && mineGlow.halo > 0.15 && mineGlow.tex.includes('ornament-3-'), JSON.stringify(mineGlow));
 const shared = await fetch(MOCK + '/__log').then((r) => r.json()).catch(() => null);
 if (shared) {
-  const posts = shared.log.filter((l) => l.method === 'POST' && l.path === '/rest/v1/wishes');
-  ok('공용 저장소에 소원 저장 (text·design만 전송)', posts.length === 1 && Object.keys(JSON.parse(posts[0].body)).sort().join(',') === 'design,text', posts.map((p) => p.body).join(' '));
+  const posts = shared.log.filter((l) => l.method === 'POST' && l.path.startsWith('/rest/v1/wishes'));
+  ok('공용 저장소에 소원 저장 (id·text·design만 전송, 자리는 서버가 정함)', posts.length === 1 && Object.keys(JSON.parse(posts[0].body)).sort().join(',') === 'design,id,text', posts.map((p) => p.body).join(' '));
   const leaked = shared.log.some((l) => /시험이 걱정됐다|친구와 다퉜던 일/.test(l.body));
   ok('액막이 감정은 공용 저장소로 보내지 않음', !leaked);
 } else ok('공용 저장소 검증', false, 'mock-supabase 서버에 연결하지 못함');
@@ -290,6 +291,8 @@ ok('체험: 스크립트 오류 없음', eErrs.filter((e) => !/getUserMedia|came
 // 완료 12초 뒤 매직트리로 자동 이동
 await ep.waitForURL('**/#ch05', { timeout: 14000 }).catch(() => {});
 ok('체험: 완료 약 12초 뒤 매직트리(/#ch05)로 자동 이동', ep.url().endsWith('/#ch05'), ep.url());
+const afterRitual = await ep.evaluate(() => [sessionStorage.getItem('everland-dongji:emotions'), sessionStorage.getItem('everland-dongji:ritual')]);
+ok('체험: 액막이를 마치면 적었던 부정적인 감정을 지움', afterRitual[0] === null && afterRitual[1] === 'done', JSON.stringify(afterRitual));
 
 // 재진입: 남은 감정만 다시 나온다
 await ep.evaluate(() => sessionStorage.setItem('everland-dongji:emotions', JSON.stringify([
@@ -362,8 +365,8 @@ const { c: bctx, pg: bp } = await openPlaza();
 const bInfo = await bp.evaluate((text) => ({ count: document.querySelector('[data-mt-count] [lang=en]').textContent, onTree: window.magicTreeScene.targets.some((t) => t.userData.wish === text), mine: window.magicTreeScene.targets.filter((t) => t.userData.mine).length, local: !document.querySelector('[data-mt-local]').hidden }), mineText);
 ok('V6: 다른 브라우저에서도 방금 건 소원이 나무에 보임 (공용 저장소)', bInfo.onTree && bInfo.count === `${(seeded?.total ?? 70) + 1} wishes on the tree` && !bInfo.local, JSON.stringify(bInfo));
 ok('V6: 다른 방문객의 화면에서는 "내 오너먼트" 빛이 없음', bInfo.mine === 0);
-// 마우스로 오너먼트를 눌러 소원 보기
-await bp.evaluate(() => window.magicTreeScene.camera.position.set(0, 4.6, 11));
+// 마우스로 오너먼트를 눌러 소원 보기 (오너먼트는 잎 덩어리 아래 면, 높이 6–10에 걸린다)
+await bp.evaluate(() => window.magicTreeScene.camera.position.set(0, 6.5, 19));
 await bp.waitForTimeout(600);
 const target = await bp.evaluate(() => {
   const { camera, targets } = window.magicTreeScene;
@@ -396,7 +399,7 @@ const pg1 = await bp.locator('[data-mt-page]').textContent();
 await bp.click('[data-mt-prev]');
 await bp.waitForTimeout(300);
 const pg0 = await bp.evaluate(() => [document.querySelector('[data-mt-page]').textContent, window.magicTreeScene.targets.length]);
-ok('V6: 소원이 60개를 넘으면 페이지로 나눠 보기', pg1 === `61–${(seeded?.total ?? 70) + 1} / ${(seeded?.total ?? 70) + 1}` && pg0[0].startsWith('1–60') && pg0[1] === 60, `${pg1} → ${pg0.join(', ')}`);
+ok('V6: 소원이 60개를 넘으면 나무 화면을 나눠 보기 (지우지 않음)', pg1 === 'Tree 2 / 2' && pg0[0] === 'Tree 1 / 2' && pg0[1] === 60, `${pg1} → ${pg0.join(', ')}`);
 // 신고 3회 → 자동 숨김
 const reportFrom = async (pg) => {
   const btns = pg.locator('.kbd-ornament');
@@ -427,7 +430,7 @@ ok('V6: 신고 3건이면 자동으로 숨김 (가짜 Supabase 규칙)', hidden)
 await bctx.close();
 // 모바일 탭
 const { c: tc, pg: tpg } = await openPlaza({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-await tpg.evaluate(() => window.magicTreeScene.camera.position.set(0, 4.6, 11));
+await tpg.evaluate(() => window.magicTreeScene.camera.position.set(0, 6.5, 17));
 await tpg.waitForTimeout(600);
 const tpt = await tpg.evaluate(() => {
   const { camera, targets } = window.magicTreeScene;

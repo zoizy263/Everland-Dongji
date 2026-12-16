@@ -1,15 +1,18 @@
 /**
- * 메인 페이지 챕터 스크립트 (정적 단계)
- * - Ch01: 약 5초 뒤 장면 B(동지 소개)로 자동 전환 (CLAUDE.md 10.3). 2026-12-17부터 가로 진행(hscroll.ts)
- * - "Begin the Story" → 동지 풍습 설명 장면 (최종 기획 STEP 1)
- * - Ch02: 3단계 기억 입력, 건너뛰기 → 3D 체험(/experience/)으로 이동 (STEP 2 → 3)
- * - Ch05: 오너먼트 디자인을 골라 소망을 적으면 공용 저장소에 저장하고 매직트리에 건 뒤 V6 광장(/magic-tree/)으로 간다 (STEP 7–9)
+ * 메인 페이지 챕터 스크립트 — 메인 체험 6단계 (2026-12-18 최종 수정 2절)
+ * - 1 → 2: 약 5초 뒤 동지 소개로 자동 전환 (CLAUDE.md 10.3). 가로 진행(hscroll.ts)
+ * - 2 → 3: "Begin the Story" → 감정 놓기(Ch02)
+ * - 3 → 4: 3단계 기억 입력(또는 건너뛰기) → 3D 액막이(/experience/). Ch03은 넘겨 보다 온 경우의 입구
+ * - 4 → 5: 3D 액막이를 마치면 /#ch05로 돌아온다(experience/run.ts)
+ * - 5: 오너먼트 디자인을 골라 소망을 적으면 공용 저장소에 저장하고 V6 광장(/magic-tree/)에서 보여 준다
+ * - 6: 체험 완료, 다시 체험하기(이 탭의 상태만 처음으로, 공용 소원은 그대로)
  * 사용자가 적은 내용은 이 탭의 sessionStorage에만 둔다(3D 맵으로 넘어가도 유지, 탭을 닫으면 삭제).
  * 전송, localStorage, 쿠키는 쓰지 않는다. (2026-12-16 최종 기획 STEP 2)
  */
 import { loadEmotions, saveEmotions } from '../experience/emotions';
-import { currentIndex, goToElement, panelOf } from './hscroll';
-import { checkWish, createStore, rememberMine, type WishProblem } from '../magic-tree/store';
+import { currentIndex, goToElement, onPanelChange, panelOf } from './hscroll';
+import { checkWish, createStore, newWishId, rememberMine, type Wish, type WishProblem } from '../magic-tree/store';
+import { KEYS, getItem, removeItem, resetJourney, ritualDone, setItem } from './journey';
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -40,15 +43,18 @@ if (intro) {
   if (document.visibilityState === 'visible') start();
 }
 
-/* "Begin the Story" → 동지 풍습 설명 장면 */
+/* "Begin the Story" → 감정 놓기 */
 document.querySelector<HTMLAnchorElement>('[data-begin]')?.addEventListener('click', (e) => {
-  const target = document.getElementById('customs-intro');
+  const target = document.getElementById('ch02');
   if (!target) return;
   e.preventDefault();
   e.stopPropagation();
   goToElement(target);
-  history.replaceState(null, '', '#customs-intro');
-  window.setTimeout(() => target.querySelector<HTMLElement>('[tabindex]')?.focus({ preventScroll: true }), reduceMotion.matches ? 0 : 700);
+  history.replaceState(null, '', '#ch02');
+  // 키보드로 눌렀다면 바로 적을 수 있게 입력창으로 (터치에서는 화면 키보드가 갑자기 뜨지 않도록 옮기지 않는다)
+  if (e.detail === 0) {
+    window.setTimeout(() => target.querySelector<HTMLInputElement>('[data-memory-input]')?.focus({ preventScroll: true }), reduceMotion.matches ? 0 : 700);
+  }
 });
 
 /* ---------- Ch02: 기억 입력 ---------- */
@@ -86,9 +92,10 @@ if (form) {
     );
   };
 
-  // 3D 체험으로: 감정은 sessionStorage로 넘긴다 (최종 기획 STEP 2 → 3)
+  // 3D 체험으로: 감정은 sessionStorage로 넘긴다 (STEP 3 → 4). 새 감정이면 액막이를 처음부터 다시 한다
   const goToExperience = () => {
     saveEmotions(memories);
+    removeItem(KEYS.ritual);
     location.assign('/experience/');
   };
 
@@ -151,6 +158,9 @@ if (wishForm) {
 
   const store = createStore();
   const submit = wishForm.querySelector<HTMLButtonElement>('.wish-submit')!;
+  const status = wishForm.querySelector<HTMLElement>('[data-wish-status]')!;
+  const errorText = wishForm.querySelector<HTMLElement>('[data-wish-error-text]')!;
+  const retry = wishForm.querySelector<HTMLButtonElement>('[data-wish-retry]')!;
   const MESSAGES: Record<WishProblem | 'save', [string, string]> = {
     empty: ['Please write a wish first.', '소망을 한 줄 적어 주세요.'],
     'too-long': ['Please keep your wish within 60 characters.', '소망은 60자 안으로 적어 주세요.'],
@@ -158,49 +168,121 @@ if (wishForm) {
       'Your wish is public, so please remove phone numbers, email addresses or links.',
       '소원은 공개되니 전화번호, 이메일, 링크를 지워 주세요.',
     ],
-    save: ['Your wish could not be saved. Check your connection and try again.', '소원을 저장하지 못했습니다. 연결을 확인하고 다시 걸어 주세요.'],
+    save: [
+      'Your wish could not be saved to the shared Magic Tree. Check your connection and try again. Nothing was saved twice.',
+      '공용 매직트리에 소원을 저장하지 못했습니다. 연결을 확인하고 다시 시도해 주세요. 두 번 저장되지는 않습니다.',
+    ],
+  };
+  const setStatus = (en: string, ko: string) => {
+    if (!en) {
+      status.replaceChildren();
+      return;
+    }
+    const span = document.createElement('span');
+    span.lang = 'ko';
+    span.textContent = ko;
+    status.replaceChildren(en + ' ', span);
   };
   const showError = (key: WishProblem | 'save') => {
     const [en, ko] = MESSAGES[key];
     const span = document.createElement('span');
     span.lang = 'ko';
     span.textContent = ko;
-    error.replaceChildren(en + ' ', span);
+    errorText.replaceChildren(en + ' ', span);
     error.hidden = false;
-    input.setAttribute('aria-invalid', 'true');
-    input.focus();
+    retry.hidden = key !== 'save';
+    setStatus('', '');
+    if (key === 'save') {
+      retry.focus({ preventScroll: true });
+      retry.scrollIntoView({ block: 'nearest' });
+    }
+    else {
+      input.setAttribute('aria-invalid', 'true');
+      input.focus();
+    }
+  };
+  const localNote = () =>
+    setStatus(
+      'The shared wish database is not connected yet, so this wish will be saved only in this browser.',
+      '공용 소원 저장소가 아직 연결되지 않아 이 소원은 이 브라우저에만 저장됩니다.',
+    );
+  if (store.mode === 'local') localNote();
+
+  // 중복 저장 방지: 같은 소원(글+디자인)을 다시 보내면 같은 id를 쓴다 → 서버가 한 번만 저장한다
+  type Pending = { id: string; text: string; design: number };
+  const readJSON = <T,>(key: string): T | null => {
+    try {
+      return JSON.parse(getItem(key) ?? 'null') as T | null;
+    } catch {
+      return null;
+    }
+  };
+  const pendingFor = (text: string, design: number): Pending => {
+    const p = readJSON<Pending>(KEYS.pendingWish);
+    if (p && p.text === text && p.design === design) return p;
+    const next = { id: newWishId(), text, design };
+    setItem(KEYS.pendingWish, JSON.stringify(next));
+    return next;
   };
   let saving = false;
+  let lastAttempt: { text: string; design: number } | null = null;
 
-  wishForm.addEventListener('submit', async (e) => {
-    e.preventDefault();
+  const save = async (wish: string, designNum: number) => {
     if (saving) return; // 저장 중에는 같은 소원을 두 번 보내지 않는다
+    // 이 탭에서 방금 저장한 소원과 같으면 다시 저장하지 않고 그 오너먼트로 간다
+    const already = readJSON<Wish>(KEYS.savedWish);
+    error.hidden = true;
+    input.removeAttribute('aria-invalid');
+    saving = true;
+    lastAttempt = { text: wish, design: designNum };
+    submit.setAttribute('aria-busy', 'true');
+    submit.disabled = true;
+    retry.disabled = true;
+    setStatus('Saving your wish to the Magic Tree…', '소원을 매직트리에 저장하고 있습니다…');
+    let saved: Wish;
+    try {
+      if (already && already.text === wish && already.design === designNum) saved = already;
+      else {
+        const pending = pendingFor(wish, designNum);
+        saved = await store.add(wish, designNum, pending.id);
+      }
+      rememberMine(saved.id);
+      setItem(KEYS.savedWish, JSON.stringify(saved));
+      removeItem(KEYS.pendingWish);
+    } catch {
+      saving = false;
+      submit.disabled = false;
+      retry.disabled = false;
+      submit.removeAttribute('aria-busy');
+      showError('save');
+      return;
+    }
+    submit.removeAttribute('aria-busy');
+    if (store.mode === 'shared') setStatus('Saved. Your ornament now hangs on the shared Magic Tree.', '저장되었습니다. 공용 매직트리에 오너먼트가 걸렸습니다.');
+    else setStatus('Saved in this browser only (the shared database is not connected).', '이 브라우저에만 저장되었습니다(공용 저장소 미연결).');
+    hang(wish, String(designNum), saved);
+  };
+
+  retry.addEventListener('click', () => {
+    if (lastAttempt) void save(lastAttempt.text, lastAttempt.design);
+  });
+
+  wishForm.addEventListener('submit', (e) => {
+    e.preventDefault();
     const checked = checkWish(input.value);
     if (!checked.ok) {
       showError(checked.problem);
       return;
     }
-    const wish = checked.text;
-    error.hidden = true;
-    input.removeAttribute('aria-invalid');
     const designValue = wishForm.querySelector<HTMLInputElement>('[data-ornament-choice]:checked')?.value ?? '1';
-    saving = true;
-    submit.setAttribute('aria-busy', 'true');
-    submit.disabled = true;
-    let saved: { id: string };
-    try {
-      saved = await store.add(wish, Number(designValue));
-      rememberMine(saved.id);
-    } catch {
-      saving = false;
-      submit.disabled = false;
-      submit.removeAttribute('aria-busy');
-      showError('save');
-      return;
-    }
+    void save(checked.text, Number(designValue));
+  });
+
+  function hang(wish: string, designValue: string, saved: Wish) {
     const slot = SLOTS[count % SLOTS.length];
     count += 1;
     const design = designValue;
+    void saved;
     layer.querySelectorAll('.ornament.is-new').forEach((o) => o.classList.remove('is-new'));
 
     const wrap = document.createElement('div');
@@ -251,8 +333,50 @@ if (wishForm) {
     const to = `/magic-tree/?mine=${encodeURIComponent(saved.id)}`;
     done.querySelector<HTMLAnchorElement>('[data-wish-go]')?.setAttribute('href', to);
     window.setTimeout(() => location.assign(to), reduceMotion.matches ? 700 : 1900);
+  }
+  // 광장에서 뒤로 가기로 돌아온 경우(bfcache): 저장은 끝났으니 다시 적을 수 있게 되돌린다
+  window.addEventListener('pageshow', (ev) => {
+    if (!ev.persisted) return;
+    saving = false;
+    submit.disabled = false;
+    retry.disabled = false;
+    done.hidden = true;
+    if (store.mode === 'local') localNote();
+    else setStatus('', '');
   });
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.isComposing) e.preventDefault();
   });
 }
+
+/* ---------- STEP 4 입구: 지금 상태를 알린다 ---------- */
+const gate = document.getElementById('ch03');
+if (gate) {
+  const en = gate.querySelector<HTMLElement>('[data-gate-en]')!;
+  const ko = gate.querySelector<HTMLElement>('[data-gate-ko]')!;
+  const back = gate.querySelector<HTMLElement>('[data-gate-back]')!;
+  const tree = gate.querySelector<HTMLElement>('[data-gate-tree]')!;
+  const update = () => {
+    const n = loadEmotions().filter((e) => !e.removed).length;
+    if (ritualDone()) {
+      en.textContent = 'You have cleared the dark. Everland shines again.';
+      ko.textContent = '어둠을 걷어 냈습니다. 에버랜드가 다시 빛납니다.';
+    } else if (n > 0) {
+      en.textContent = n === 1 ? '1 memory is waiting in the dark.' : `${n} memories are waiting in the dark.`;
+      ko.textContent = `내려놓은 기억 ${n}개가 어둠 속에서 기다립니다.`;
+    } else {
+      en.textContent = 'You have not let go of any memories yet. You can still walk through the dark.';
+      ko.textContent = '아직 내려놓은 기억이 없습니다. 기억 없이도 어둠 속을 걸을 수 있습니다.';
+    }
+    back.hidden = n > 0 || ritualDone();
+    tree.hidden = !ritualDone();
+  };
+  update();
+  onPanelChange(update);
+}
+
+/* ---------- STEP 6: 다시 체험하기 ---------- */
+document.querySelector<HTMLButtonElement>('[data-replay]')?.addEventListener('click', () => {
+  resetJourney(); // 이 탭의 감정·진행 상태만. 공용 매직트리의 소원·오너먼트는 그대로 둔다
+  location.assign('/');
+});

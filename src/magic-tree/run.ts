@@ -1,14 +1,15 @@
 /**
  * 매직트리 광장 (V6) 실행 — 2026-12-17 수정 요청 STEP 9–10, 5–7절
  * - V6 맵(src/v6/main.js)은 그대로 두고, window.everlandTree 훅으로 오너먼트만 사이트가 만든다.
- * - 오너먼트: 사용자 디자인 5종 이미지를 3D 스프라이트로, 가지 아래 줄에 매단다(src/magic-tree/layout.ts).
+ * - 오너먼트: 사용자 디자인 5종 이미지를 3D 스프라이트로, 잎 덩어리 아래 면의 매다는 점에 짧은 줄로 매단다.
+ *   자리(slot)와 좌표는 공용 저장소에 저장된 값을 쓴다(src/magic-tree/layout.ts, 2026-12-18 최종 수정 5절).
  * - 내 오너먼트: 은은하게 맥동하는 빛. 마우스를 올린 오너먼트: 잠깐 밝아진다. 축소 모션에서는 맥동 없이 고정된 빛.
  * - 클릭·탭: 사이트 디자인의 소원 보기 창. 신고하면 공용 저장소에 기록되고, 여러 번 신고된 소원은 자동으로 숨겨진다.
- * - 소원은 지우지 않고 쌓인다. 한 화면에 60개씩, 이전/다음으로 넘겨 본다.
+ * - 소원은 지우지 않고 쌓인다. 한 화면에 60개씩(자리 번호 순), 이전/다음으로 넘겨 본다.
  */
 import * as THREE from 'three';
 import { createStore, mineIds, type Wish } from './store';
-import { ORNAMENT_H, ORNAMENT_W, PER_PAGE, pageCount, pageItems, pageOfIndex, slotFor } from './layout';
+import { ORNAMENT_H, ORNAMENT_W, PER_PAGE, ornamentCenter, pageCount, pageItems, pageOfSlot } from './layout';
 
 type Group = THREE.Group & { userData: { wish: string; id: string; design: number; mine: boolean; halo: THREE.Sprite; sprite: THREE.Sprite; hover: number } };
 declare global {
@@ -43,6 +44,7 @@ const nextBtn = $<HTMLButtonElement>('[data-mt-next]');
 const findBtn = $<HTMLButtonElement>('[data-mt-find]');
 const localNote = $<HTMLElement>('[data-mt-local]');
 const errorNote = $<HTMLElement>('[data-mt-error]');
+const retryBtn = $<HTMLButtonElement>('[data-mt-retry]');
 const toast = $<HTMLElement>('[data-mt-toast]');
 const list = $<HTMLUListElement>('[data-mt-list]');
 const dialog = $<HTMLDialogElement>('[data-mt-dialog]');
@@ -85,10 +87,10 @@ const noRaycast = () => {};
 
 let shown: Group[] = [];
 
-function makeOrnament(w: Wish, i: number): THREE.Object3D {
-  const slot = slotFor(i);
+function makeOrnament(w: Wish): THREE.Object3D {
+  const c = ornamentCenter(w);
   const g = new THREE.Group() as Group;
-  g.position.set(slot.x, slot.y, slot.z);
+  g.position.set(c.x, c.y, c.z);
   const isMine = mine.has(w.id);
 
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }));
@@ -99,7 +101,7 @@ function makeOrnament(w: Wish, i: number): THREE.Object3D {
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: textures[w.design - 1] ?? textures[0], transparent: true, alphaTest: 0.35, toneMapped: false }));
   sprite.scale.set(ORNAMENT_W, ORNAMENT_H, 1);
 
-  const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, ORNAMENT_H / 2 - 0.02, 0), new THREE.Vector3(0, slot.top - slot.y, 0)]);
+  const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, ORNAMENT_H / 2 - 0.02, 0), new THREE.Vector3(0, c.top - c.y + 0.12, 0)]);
   const string = new THREE.Line(geo, stringMat);
   string.raycast = noRaycast;
 
@@ -133,8 +135,15 @@ dialog.addEventListener('close', () => {
   returnFocus?.focus({ preventScroll: true });
   returnFocus = null;
 });
+// 바깥(배경)을 누르면 닫는다. 단 누르기 시작한 곳도 배경이어야 한다:
+// 터치에서는 오너먼트를 탭한 손가락의 click이 방금 열린 창의 배경에 떨어져 바로 닫혀 버렸다(2026-12-18 수정)
+let pressedBackdrop = false;
+dialog.addEventListener('pointerdown', (e) => {
+  pressedBackdrop = e.target === dialog;
+});
 dialog.addEventListener('click', (e) => {
-  if (e.target === dialog) dialog.close(); // 바깥(배경)을 누르면 닫는다
+  if (e.target === dialog && pressedBackdrop) dialog.close();
+  pressedBackdrop = false;
 });
 $<HTMLButtonElement>('[data-mt-close]').addEventListener('click', () => dialog.close());
 reportBtn.addEventListener('click', () => {
@@ -215,7 +224,7 @@ let wishes: Wish[] = [];
 let page = 0;
 
 function render() {
-  const pages = pageCount(wishes.length);
+  const pages = pageCount(wishes);
   page = Math.min(page, pages - 1);
   const items = pageItems(wishes, page);
   // 지난 화면의 오너먼트 자원을 돌려준다(이미지 텍스처는 함께 쓰므로 두고 재질·선만)
@@ -233,11 +242,11 @@ function render() {
   countEn.textContent = n === 1 ? '1 wish on the tree' : `${n} wishes on the tree`;
   countKo.textContent = `나무에 걸린 소원 ${n}개`;
   pager.hidden = pages < 2;
-  pageLabel.textContent = `${page * PER_PAGE + 1}–${page * PER_PAGE + items.length} / ${n}`;
+  pageLabel.textContent = `Tree ${page + 1} / ${pages}`;
   prevBtn.disabled = page === 0;
   nextBtn.disabled = page >= pages - 1;
-  const myIndex = wishes.findIndex((w) => mine.has(w.id));
-  findBtn.hidden = myIndex < 0 || pageOfIndex(myIndex) === page;
+  const myWish = wishes.find((w) => mine.has(w.id));
+  findBtn.hidden = !myWish || pageOfSlot(myWish.slot) === page;
 
   // 키보드·스크린리더: 이 화면의 오너먼트를 버튼으로도 제공한다
   list.replaceChildren(
@@ -246,7 +255,7 @@ function render() {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'kbd-ornament';
-      b.textContent = `Ornament ${page * PER_PAGE + i + 1}${mine.has(w.id) ? ' (yours)' : ''}: read the wish`;
+      b.textContent = `Ornament ${w.slot + 1}${mine.has(w.id) ? ' (yours)' : ''}: read the wish`;
       b.addEventListener('click', () => openWish(w.id, b));
       b.addEventListener('focus', () => (hovered = shown[i] ?? null));
       b.addEventListener('blur', () => (hovered = null));
@@ -265,11 +274,19 @@ nextBtn.addEventListener('click', () => {
   render();
 });
 findBtn.addEventListener('click', () => {
-  const i = wishes.findIndex((w) => mine.has(w.id));
-  if (i >= 0) {
-    page = pageOfIndex(i);
+  const w = wishes.find((x) => mine.has(x.id));
+  if (w) {
+    page = pageOfSlot(w.slot);
     render();
   }
+});
+retryBtn.addEventListener('click', async () => {
+  retryBtn.disabled = true;
+  await refresh(wishes.length > 0);
+  retryBtn.disabled = false;
+});
+$<HTMLButtonElement>('[data-mt-toast-close]').addEventListener('click', () => {
+  toast.hidden = true;
 });
 
 async function refresh(keepPage: boolean) {
@@ -278,13 +295,13 @@ async function refresh(keepPage: boolean) {
     errorNote.hidden = true;
     const changed = next.length !== wishes.length || next.some((w, i) => w.id !== wishes[i]?.id);
     if (!changed && keepPage) return;
-    const wasLast = page >= pageCount(wishes.length) - 1;
+    const wasLast = page >= pageCount(wishes) - 1;
     wishes = next;
     if (!keepPage) {
-      const myIndex = arrived ? wishes.findIndex((w) => w.id === arrived) : -1;
-      page = myIndex >= 0 ? pageOfIndex(myIndex) : pageCount(wishes.length) - 1;
+      const myWish = arrived ? wishes.find((w) => w.id === arrived) : undefined;
+      page = myWish ? pageOfSlot(myWish.slot) : pageCount(wishes) - 1;
     } else if (wasLast) {
-      page = pageCount(wishes.length) - 1; // 마지막 페이지를 보고 있었다면 새 소원이 이어서 걸린다
+      page = pageCount(wishes) - 1; // 마지막 페이지를 보고 있었다면 새 소원이 이어서 걸린다
     }
     render();
   } catch {
@@ -318,7 +335,6 @@ try {
   if (arrived && wishes.some((w) => w.id === arrived)) {
     toast.hidden = false;
     toast.dataset.shown = 'yes';
-    window.setTimeout(() => (toast.hidden = true), 7000);
   }
 } catch (err) {
   loading.textContent = 'The Magic Tree could not be drawn on this device. 이 기기에서 매직트리를 그릴 수 없습니다.';

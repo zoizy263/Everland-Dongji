@@ -28,9 +28,16 @@ import { DISCLAIMER } from '../../data/site';
     </nav>
   </header>
 
-  <p class="toast" data-mt-toast role="status" hidden>
-    Your ornament is glowing on the tree. <span lang="ko">당신의 오너먼트가 나무에서 빛나고 있습니다.</span>
-  </p>
+  <!-- STEP 5 → 6: 내 오너먼트가 걸린 것을 보여 주고, 체험 완료(메인의 마지막 장)로 잇는다 -->
+  <section class="toast" data-mt-toast aria-labelledby="mt-toast-title" hidden>
+    <p class="toast-title" id="mt-toast-title" role="status">
+      Your ornament is glowing on the tree. <span lang="ko">당신의 오너먼트가 나무에서 빛나고 있습니다.</span>
+    </p>
+    <div class="toast-actions">
+      <button class="text-button" type="button" data-mt-toast-close>Look around <span lang="ko">둘러보기</span></button>
+      <a class="pill toast-finish" href="/#ch06" data-mt-finish>Finish the night <span lang="ko">체험 마치기</span></a>
+    </div>
+  </section>
 
   <div class="bottom">
     <div class="howto bi-host" tabindex="0" data-bi-tap>
@@ -54,10 +61,13 @@ import { DISCLAIMER } from '../../data/site';
       The shared wish database is not connected yet, so wishes here are saved only in this browser.
       <span lang="ko">공용 소원 저장소가 아직 연결되지 않아, 여기 소원은 이 브라우저에만 저장됩니다.</span>
     </p>
-    <p class="note" data-mt-error role="alert" hidden>
-      Wishes could not be loaded. Check your connection; the tree will try again in 30 seconds.
-      <span lang="ko">소원을 불러오지 못했습니다. 연결을 확인해 주세요. 30초 뒤 다시 시도합니다.</span>
-    </p>
+    <div class="note error-note" data-mt-error role="alert" hidden>
+      <p>
+        Wishes could not be loaded from the shared tree. Check your connection and try again.
+        <span lang="ko">공용 매직트리에서 소원을 불러오지 못했습니다. 연결을 확인하고 다시 시도해 주세요.</span>
+      </p>
+      <button class="text-button" type="button" data-mt-retry>Try again <span lang="ko">다시 시도</span></button>
+    </div>
     <p class="disclaimer">{DISCLAIMER.en}</p>
   </div>
 
@@ -159,7 +169,17 @@ import { DISCLAIMER } from '../../data/site';
     font-family: var(--font-ui);
     text-align: center;
   }
+  .toast { border-radius: 18px; display: grid; gap: var(--space-3); justify-items: center; width: max-content; max-width: calc(100vw - 2rem); top: max(6.5rem, 16%); }
+  .toast-title { margin: 0; }
   .toast span { display: block; font-family: var(--font-body); font-size: 0.875rem; color: var(--text); }
+  .toast-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-2) var(--space-4); }
+  .toast-actions .text-button { color: var(--text); }
+  .toast-actions span, .error-note .text-button span { display: inline; margin-left: 0.35em; font-size: 0.875em; }
+  .toast-finish { font-size: 1rem; }
+  .error-note { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
+  .error-note p { margin: 0; }
+  .error-note .text-button { color: var(--pearl-50); }
+  .toast[hidden], .error-note[hidden] { display: none; }
   @media (prefers-reduced-motion: no-preference) {
     .toast:not([hidden]) { animation: toast-in var(--dur-panel) var(--ease-out); }
   }

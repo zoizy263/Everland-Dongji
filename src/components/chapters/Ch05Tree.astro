@@ -5,6 +5,10 @@
  * 2026-12-16 최종: 아래쪽 문양(57:19, 57:21 배경질감2)과 사용자 오너먼트 디자인 5종(오너먼트 디자인1–5.png 컷아웃).
  * 문양 색은 Figma 내보내기에서 읽은 옅은 금빛 선을 마스크로 재현했다(블렌드 모드 값은 확인하지 못함).
  * 오너먼트를 걸 때의 공들인 순간: 위에서 내려와 흔들리며 자리 잡고, 한 번 빛난다(축소 모션에서는 페이드만).
+ * 2026-12-18 최종 수정:
+ * - 1절: 가로 진행의 한 장(화면 한 장)에 맞춘다. 나무 원화를 장 전체 배경으로 깔고, 소망 입력을 아래쪽 어둠에 붙인다.
+ *   (이전에는 원화 아래로 입력이 이어져 첫 화면에서 입력창과 버튼이 잘렸다.) 화면이 낮으면 이 장 안에서만 스크롤된다.
+ * - 4절: 저장 중·저장됨·실패(다시 시도) 상태를 글로 알린다. 중복 저장 방지는 chapters.ts + store.ts.
  */
 import Bi from '../Bi.astro';
 ---
@@ -71,9 +75,11 @@ import Bi from '../Bi.astro';
         Your wish and ornament will be visible to other visitors on the Magic Tree. Please don't include names, phone numbers or other personal details.
         <span lang="ko">소원과 오너먼트는 매직트리에서 다른 방문객에게 공개됩니다. 이름, 전화번호 같은 개인정보는 적지 마세요.</span>
       </p>
-      <p class="wish-error" id="wish-error" role="alert" data-wish-error hidden>
-        Please write a wish first. <span lang="ko">소망을 한 줄 적어 주세요.</span>
-      </p>
+      <p class="wish-status" data-wish-status role="status" aria-live="polite"></p>
+      <div class="wish-error" id="wish-error" role="alert" data-wish-error hidden>
+        <p data-wish-error-text>Please write a wish first. <span lang="ko">소망을 한 줄 적어 주세요.</span></p>
+        <button class="text-button wish-retry" type="button" data-wish-retry hidden>Try again <span lang="ko">다시 시도</span></button>
+      </div>
     </form>
 
     <div class="wish-done" data-wish-done hidden role="status">
@@ -87,17 +93,22 @@ import Bi from '../Bi.astro';
 <style>
   .ch05 {
     position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+    padding-top: var(--panel-pad-top);
     background: var(--night-900);
     color: var(--text-strong);
     overflow: hidden;
     isolation: isolate;
   }
 
+  /* 나무 원화는 장 전체의 배경 (Figma 프레임 8의 비율로 위쪽을 기준으로 자른다) */
   .tree-scene {
-    position: relative;
+    position: absolute;
+    inset: 0;
+    z-index: -1;
     background: var(--night-850); /* Figma 16:68 */
-    aspect-ratio: 1920 / 983; /* Figma 프레임 8 */
-    min-height: 34rem;
   }
   /* Figma 16:62: 1920×1074, y=-227 */
   .tree-img {
@@ -116,7 +127,8 @@ import Bi from '../Bi.astro';
     right: 0;
     top: -9.87%;
     height: 109.87%;
-    background: linear-gradient(to top, var(--night-900) 18.43%, var(--night-fade) 123.29%);
+    /* Figma 29:62 그라디언트에, 소망 입력이 놓이는 아래쪽 절반의 대비를 위해 어둠을 조금 더했다 */
+    background: linear-gradient(to top, var(--night-900) 18.43%, rgb(12 14 28 / 0.72) 52%, var(--night-fade) 123.29%);
     pointer-events: none;
     z-index: 1;
   }
@@ -218,18 +230,18 @@ import Bi from '../Bi.astro';
     mask: var(--pattern) center / 100% 100% no-repeat;
     pointer-events: none;
   }
-  .tree-pattern--left { --pattern: url('/images/final/tree-pattern-left.webp'); left: 0; top: calc(728 * var(--u)); }
-  .tree-pattern--right { --pattern: url('/images/final/tree-pattern-right.webp'); left: calc(960 * var(--u)); top: calc(695 * var(--u)); }
+  .tree-pattern--left { --pattern: url('/images/final/tree-pattern-left.webp'); left: 0; bottom: calc(-286 * var(--u)); }
+  .tree-pattern--right { --pattern: url('/images/final/tree-pattern-right.webp'); left: calc(960 * var(--u)); bottom: calc(-253 * var(--u)); }
   @media (max-aspect-ratio: 1/1) {
     .tree-pattern { width: 50%; height: auto; aspect-ratio: 958 / 638; top: auto; bottom: 0; }
     .tree-pattern--right { left: 50%; }
   }
 
   /* ---- 오너먼트 고르기 (신규 디자인) ---- */
-  .ornament-picker { border: 0; padding: 0; margin: 0 0 var(--space-5); min-width: 0; }
-  .picker-legend { margin: 0 auto var(--space-3); font-size: 1rem; color: var(--text); }
+  .ornament-picker { border: 0; padding: 0; margin: 0 0 clamp(0.5rem, 2svh, 1.5rem); min-width: 0; }
+  .picker-legend { margin: 0 auto clamp(0.25rem, 1.2svh, 0.75rem); font-size: 1rem; color: var(--text); }
   .picker-options { display: flex; justify-content: center; flex-wrap: wrap; gap: clamp(0.5rem, calc(24 * var(--u)), 1.5rem); }
-  .picker-option { position: relative; display: grid; place-items: center; width: clamp(52px, calc(84 * var(--u)), 84px); padding: 6px; border-radius: 14px; cursor: pointer; touch-action: manipulation; transition: background-color var(--dur-ui) ease; }
+  .picker-option { position: relative; display: grid; place-items: center; width: clamp(52px, min(calc(84 * var(--u)), 9svh), 84px); padding: 6px; border-radius: 14px; cursor: pointer; touch-action: manipulation; transition: background-color var(--dur-ui) ease; }
   .picker-option input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
   .picker-option img { width: 100%; height: auto; filter: drop-shadow(0 3px 6px rgb(0 0 0 / 0.4)); transition: transform var(--dur-press) var(--ease-out); }
   .picker-option:has(input:checked) { background: rgb(223 222 222 / 0.14); box-shadow: inset 0 0 0 2px var(--gold-300); }
@@ -243,18 +255,18 @@ import Bi from '../Bi.astro';
   .wish {
     position: relative;
     z-index: 3;
-    margin-top: calc(-1 * max(22svh, 260 * var(--u)));
-    padding: 0 var(--gutter) calc(max(140 * var(--u), 5rem));
+    margin-top: auto; /* 위쪽은 나무 원화가 보이도록 비우고 아래에 붙인다 */
+    padding: clamp(1rem, 4svh, 3rem) var(--gutter) var(--panel-pad-bottom);
     display: grid;
     justify-items: center;
     text-align: center;
-    gap: var(--space-6);
+    gap: clamp(0.75rem, 2.4svh, 2rem);
   }
   .wish-head { display: grid; gap: var(--space-4); justify-items: center; border-radius: 6px; }
   .wish-title {
     font-family: var(--font-menu-ko);
     font-weight: 800;
-    font-size: clamp(2.25rem, calc(88 * var(--u)), 5.5rem);
+    font-size: clamp(2rem, min(calc(88 * var(--u)), 8svh), 5.5rem);
     letter-spacing: -0.035em;
     line-height: 1.1;
   }
@@ -282,7 +294,7 @@ import Bi from '../Bi.astro';
   .wish-input {
     flex: 1;
     min-width: 0;
-    height: clamp(48px, calc(79 * var(--u)), 79px);
+    height: clamp(48px, min(calc(79 * var(--u)), 8svh), 79px);
     border: 0;
     background: transparent;
     color: var(--night-900);
@@ -293,7 +305,7 @@ import Bi from '../Bi.astro';
   .wish-input:focus { outline: none; }
   .wish-submit {
     flex-shrink: 0;
-    height: clamp(48px, calc(79 * var(--u)), 79px);
+    height: clamp(48px, min(calc(79 * var(--u)), 8svh), 79px);
     background: var(--night-900);
     color: var(--pearl-50);
     box-shadow: none;
@@ -303,12 +315,18 @@ import Bi from '../Bi.astro';
     font-size: clamp(1rem, calc(24 * var(--u)), 1.5rem);
     padding-inline: 1.4em;
   }
-  .wish-public { margin: var(--space-3) auto 0; max-width: 60ch; font-family: var(--font-ui); font-size: 0.875rem; line-height: 1.55; color: var(--text-muted); }
+  .wish-public { margin: clamp(0.5rem, 1.4svh, 0.75rem) auto 0; max-width: 60ch; font-family: var(--font-ui); font-size: 0.875rem; line-height: 1.55; color: var(--text-muted); }
   .wish-public span { display: block; font-family: var(--font-body); }
   .wish-submit[aria-busy='true'] { opacity: 0.7; cursor: progress; }
   .wish-done .pill { justify-self: center; margin-top: var(--space-2); }
-  .wish-error { margin-top: var(--space-3); color: var(--azuki-400); font-size: 0.9375rem; }
+  .wish-error { margin-top: var(--space-3); color: var(--azuki-400); font-size: 0.9375rem; display: grid; justify-items: center; gap: 0.25rem; }
+  .wish-error p { margin: 0; }
   .wish-error span { display: block; font-size: 0.875rem; }
+  .wish-retry { color: var(--pearl-50); }
+  .wish-retry span { display: inline; margin-left: 0.35em; }
+  .wish-status { margin: var(--space-2) 0 0; min-height: 1.5em; font-family: var(--font-ui); font-size: 0.9375rem; color: var(--gold-300); }
+  .wish-status:empty { min-height: 0; margin: 0; }
+  .wish-status span { display: block; font-family: var(--font-body); font-size: 0.875rem; color: var(--text); }
   .wish-done { display: grid; gap: var(--space-2); }
   .wish-done-title { font-family: var(--font-menu-ko); font-weight: 700; font-size: 1.25rem; }
   .wish-done-title span { display: block; font-family: var(--font-menu-en); font-style: italic; font-weight: 400; font-size: 0.875rem; color: var(--text-muted); }

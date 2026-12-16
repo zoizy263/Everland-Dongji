@@ -1,0 +1,34 @@
+---
+/**
+ * 한국의 동지 풍습 (Dongji Traditions) — 독립 정보 페이지 (2026-12-18 최종 수정 3절)
+ * 메인 체험 과정에 있던 '동지 풍습 설명'(Figma 1:4)과 '한국의 동지 풍습'(팥, 팥죽, 액막이, 달력·24절기) 장면을
+ * 내용과 디자인을 그대로 옮겨 왔다. 메인 체험의 단계·페이지 번호에는 들어가지 않는다.
+ * 화면 성격: Read. 세로로 읽는 페이지이며 가로 진행을 쓰지 않는다.
+ * 메인으로 돌아가면 hscroll.ts가 이 탭에 저장해 둔 진행 위치(sessionStorage)로 되돌린다.
+ */
+import Base from '../../layouts/Base.astro';
+import Bi from '../../components/Bi.astro';
+import CustomsIntro from '../../components/chapters/CustomsIntro.astro';
+import Ch04Customs from '../../components/chapters/Ch04Customs.astro';
+---
+<Base
+  title="한국의 동지 풍습 (Dongji Traditions) · 에버랜드 동지의 밤"
+  description="동지의 의미와 팥, 팥죽, 붉은 팥의 액막이, 새해 달력과 24절기 등 한국의 동지 풍습 (학업 목적 프로토타입)"
+  current="/traditions/"
+>
+  <CustomsIntro />
+  <Ch04Customs />
+  <nav class="trad-back" aria-label="체험으로 돌아가기 (Back to the experience)">
+    <a class="pill" href="/" data-resume><Bi self en="Back to Dongji Night" ko="동지의 밤 체험으로 돌아가기" /></a>
+  </nav>
+</Base>
+
+<style>
+  .trad-back {
+    display: flex;
+    justify-content: center;
+    padding: 0 var(--gutter) calc(max(120 * var(--u), 4.5rem));
+    background: var(--night-900);
+  }
+  .trad-back .pill { font-size: clamp(1.0625rem, calc(26 * var(--u)), 1.5rem); }
+</style>
