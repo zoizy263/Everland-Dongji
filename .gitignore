@@ -6,3 +6,4 @@ dist/
 .impeccable/review/
 test-results/
 playwright-report/
+scripts/verify/out/

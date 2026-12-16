@@ -2,21 +2,22 @@
 import Base from '../layouts/Base.astro';
 import Ch01Night from '../components/chapters/Ch01Night.astro';
 import Ch02Memory from '../components/chapters/Ch02Memory.astro';
-import Ch03Clearing from '../components/chapters/Ch03Clearing.astro';
+import CustomsIntro from '../components/chapters/CustomsIntro.astro';
 import Ch04Customs from '../components/chapters/Ch04Customs.astro';
 import Ch05Tree from '../components/chapters/Ch05Tree.astro';
 ---
 <Base
   title="에버랜드 · 동지의 밤 (Everland · The Longest Night)"
-  description="일 년 중 가장 긴 밤, 에버랜드의 겨울. 기억을 내려놓고 붉은 팥으로 어둠을 걷어 낸 뒤 매직트리에 소망을 거는 브랜드 경험 프로토타입."
+  description="일 년 중 가장 긴 밤, 에버랜드의 겨울. 기억을 내려놓고 3D 에버랜드에서 붉은 팥으로 어둠을 걷어 낸 뒤 매직트리에 소망을 거는 브랜드 경험 프로토타입."
   current="/"
 >
   <link slot="head" rel="preload" as="image" href="/images/ch01-panorama-2228.webp" imagesrcset="/images/ch01-panorama-960.webp 960w, /images/ch01-panorama-1440.webp 1440w, /images/ch01-panorama-2228.webp 2228w" imagesizes="316vh" />
+  <!-- 최종 기획 흐름: STEP 1 메인·동지 소개 → 동지 풍습 설명 → STEP 2 감정 입력 → (STEP 3–6 /experience/ 3D 맵) → STEP 7 매직트리 → 풍습 더 알아보기 -->
   <Ch01Night />
+  <CustomsIntro />
   <Ch02Memory />
-  <Ch03Clearing />
-  <Ch04Customs />
   <Ch05Tree />
+  <Ch04Customs />
   <script>
     import '../scripts/chapters.ts';
   </script>

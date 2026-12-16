@@ -296,7 +296,7 @@
 
 ## 14. 미확인 자료 (해소되면 갱신)
 
-- **2026-12-16**: everland-v7 3D 맵, 수정 Figma, 오너먼트·매직트리 이미지, 사운드, 손 인식 코드를 받지 못했다. 받은 것은 최종 기획서 docx뿐이고, CLAUDE.md와 PROJECT_BRIEF.md는 이전 버전이었다. 자세한 내용은 `docs/FINAL_INTEGRATION.md` 1절.
+- **2026-12-16 (2차 업로드 후)**: V7 3D 맵, 수정 Figma, 오너먼트 5종, 매직트리 이미지, 배경 음악을 받아 반영했다. **팥 효과음**과 손 인식 코드는 받지 못했다(효과음 없음, 손 인식은 MediaPipe로 직접 작성). 루트와 `assets/`의 업로드 파일은 중복이지만 보존한다. 자세한 내용은 `docs/FINAL_INTEGRATION.md` 1절.
 
 - `references/AI_SKILLS.pdf`, `design/`, `assets/`: 사용자가 추가했다고 했으나 **이 세션의 파일 시스템에는 없다.** 읽지 못했다.
 - Figma 디자인: 프레임 6개(1, 2, 3, 4, 5, 8)와 원본 이미지를 받았다(`assets/figma/`). Ch04, 정보 페이지, 호랑이, 팥, 오너먼트는 아직 Figma에 없다. 토큰은 `DESIGN_SYSTEM.md`.

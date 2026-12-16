@@ -1,0 +1,124 @@
+---
+/**
+ * 동지 풍습 설명 — Figma 프레임 1:4 '동지풍습설명' (2026-12-16 수정본) · 최종 기획 STEP 1
+ * 정문 원화(2:4, 채도 낮춤) 위로 오른쪽에서 어둠(2:8)이 번지고, 그 위에 전통 문양 질감(57:17 '배경질감2')을 얹는다.
+ * Figma 프레임에는 글이 없어, 기획서 STEP 1 안내 문구를 어두운 자리에 놓는다(문구 배치는 신규 디자인, 사용자 확인 필요).
+ * 이 장면 다음이 감정 입력(Ch02)이다.
+ */
+import Bi from '../Bi.astro';
+---
+<section class="customs-intro" id="customs-intro" aria-labelledby="customs-intro-title" data-chapter="1b">
+  <img
+    class="gate-img"
+    src="/images/ch03-gate-981.webp"
+    srcset="/images/ch03-gate-960.webp 960w, /images/ch03-gate-981.webp 981w"
+    sizes="78vw"
+    width="981"
+    height="705"
+    alt="빛을 잃어 가는 겨울밤의 에버랜드 정문과 기차. 오른쪽에서 어둠이 번져 온다."
+    loading="lazy"
+    decoding="async"
+  />
+  <div class="gate-dark" aria-hidden="true"></div>
+  <img class="gate-pattern" src="/images/final/pattern-texture.webp" width="682" height="1024" alt="" loading="lazy" decoding="async" aria-hidden="true" />
+
+  <div class="gate-copy bi-host" tabindex="0" data-bi-tap>
+    <h2 class="chapter-title" id="customs-intro-title">
+      <Bi en="Dongji, the Longest Night" ko="일 년 중 밤이 가장 긴 날, 동지" />
+    </h2>
+    <Bi
+      as="p"
+      block
+      class="chapter-lede"
+      en="Our ancestors scattered red beans to drive away bad spirits and to wish for a new beginning. Find the dark memories left behind in Everland and bring the light back."
+      ko="우리 조상들은 붉은 팥으로 나쁜 기운을 물리치고 새로운 시작을 기원했습니다. 에버랜드에 남겨진 어두운 기억들을 찾아 빛을 되돌려 주세요."
+    />
+  </div>
+</section>
+
+<style>
+  .customs-intro {
+    position: relative;
+    min-height: 100svh;
+    overflow: hidden;
+    isolation: isolate;
+    display: grid;
+    align-items: center;
+    justify-items: end;
+    background: var(--night-900);
+    color: var(--text-strong);
+  }
+  /* Figma 2:4: 1496×1079, 원화 왼쪽 */
+  .gate-img {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 100%;
+    width: 77.92%;
+    object-fit: cover;
+    object-position: left bottom;
+    z-index: -3;
+  }
+  /* Figma 2:8: x=612, 1335×1088, -66.63° #0C0E1C 52% → 투명 86% */
+  .gate-dark {
+    position: absolute;
+    left: 31.875%;
+    top: 0;
+    width: 69.53%;
+    height: 100.74%;
+    z-index: -2;
+    background: linear-gradient(-66.63deg, var(--night-900) 52.08%, var(--night-fade) 86.14%);
+  }
+  /* Figma 57:17: x=1094, y=-124.5, 887×1330, -0.17° */
+  .gate-pattern {
+    position: absolute;
+    left: 56.98%;
+    top: -11.53%;
+    width: 46.22%;
+    height: 123.11%;
+    object-fit: cover;
+    rotate: -0.17deg;
+    z-index: -1;
+    pointer-events: none;
+  }
+  .gate-copy {
+    width: min(100%, 36rem);
+    margin-right: calc(max(150 * var(--u), var(--gutter)));
+    padding: var(--space-6) 0;
+    border-radius: 8px;
+  }
+  .chapter-title {
+    font-family: var(--font-story-en);
+    font-weight: 600;
+    font-size: clamp(2rem, calc(64 * var(--u)), 5rem);
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+  .chapter-title :global(.bi) { align-items: end; }
+  .chapter-title :global([lang='ko']) {
+    font-family: var(--font-menu-ko);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+  .gate-copy :global(.chapter-lede) {
+    margin-top: var(--space-5);
+    max-width: 30em;
+    font-family: var(--font-ui);
+    font-size: clamp(1rem, calc(22 * var(--u)), 1.375rem);
+    line-height: 1.75;
+    color: var(--text);
+  }
+  .gate-copy :global(.chapter-lede [lang='ko']) { font-family: var(--font-body); word-break: keep-all; }
+
+  @media (max-aspect-ratio: 1/1) {
+    .customs-intro { align-items: end; justify-items: stretch; }
+    .gate-img { width: 100%; height: 70%; }
+    .gate-dark {
+      left: 0; width: 100%; top: 30%; height: 70%;
+      background: linear-gradient(180deg, var(--night-fade) 0%, var(--night-900) 45%);
+    }
+    .gate-pattern { left: 0; width: 100%; top: 40%; height: 60%; }
+    .gate-copy { margin: 0; padding: var(--space-6) var(--gutter) var(--space-8); width: 100%; }
+  }
+</style>

@@ -1,9 +1,9 @@
 /**
  * 메인 페이지 챕터 스크립트 (정적 단계)
  * - Ch01: 약 5초 뒤 장면 B(동지 소개)로 자동 전환 (CLAUDE.md 10.3, INTERACTION_PLAN 7.2)
- * - Ch02: 3단계 기억 입력, 건너뛰기, Ch03으로 이동
- * - Ch03: 적은 기억을 어둠 속 글자로 놓는다 (걷어 내는 인터랙션은 다음 단계)
- * - Ch05: 소망을 적으면 오너먼트(자리 표시)가 나무에 걸린다
+ * - "Begin the Story" → 동지 풍습 설명 장면 (최종 기획 STEP 1)
+ * - Ch02: 3단계 기억 입력, 건너뛰기 → 3D 체험(/experience/)으로 이동 (STEP 2 → 3)
+ * - Ch05: 오너먼트 디자인을 골라 소망을 적으면 매직트리에 걸린다 (STEP 7)
  * 사용자가 적은 내용은 이 탭의 sessionStorage에만 둔다(3D 맵으로 넘어가도 유지, 탭을 닫으면 삭제).
  * 전송, localStorage, 쿠키는 쓰지 않는다. (2026-12-16 최종 기획 STEP 2)
  */
@@ -84,27 +84,19 @@ if (intro) {
   if (document.visibilityState === 'visible') start();
 }
 
-/* "Begin the Story" → Ch02 입력창으로 */
+/* "Begin the Story" → 동지 풍습 설명 장면 */
 document.querySelector<HTMLAnchorElement>('[data-begin]')?.addEventListener('click', (e) => {
-  const target = document.getElementById('ch02');
+  const target = document.getElementById('customs-intro');
   if (!target) return;
   e.preventDefault();
   dampedScrollTo(topOf(target), () => {
-    document.querySelector<HTMLInputElement>('[data-memory-input]')?.focus({ preventScroll: true });
+    target.querySelector<HTMLElement>('[tabindex]')?.focus({ preventScroll: true });
   });
-  history.replaceState(null, '', '#ch02');
+  history.replaceState(null, '', '#customs-intro');
 });
 
-/* Ch03 어둠 속 글자 자리 (placeDarkWords가 쓴다. Ch02 복원보다 먼저 선언해야 한다) */
-const SPOTS = [
-  { x: 24, y: 72 },
-  { x: 66, y: 76 },
-  { x: 82, y: 33 },
-  { x: 52, y: 50 },
-];
-
 /* ---------- Ch02: 기억 입력 ---------- */
-const memories: string[] = loadEmotions().map((e) => e.text); // 새로고침해도 이어진다
+const memories: string[] = loadEmotions().map((e) => e.text); // 새로고침·뒤로 가기에도 이어진다
 const form = document.querySelector<HTMLFormElement>('[data-memory-form]');
 if (form) {
   const input = form.querySelector<HTMLInputElement>('[data-memory-input]')!;
@@ -114,7 +106,8 @@ if (form) {
   const list = form.querySelector<HTMLUListElement>('[data-memory-list]')!;
   const finish = form.querySelector<HTMLButtonElement>('[data-memory-finish]')!;
   const skip = form.querySelector<HTMLButtonElement>('[data-memory-skip]')!;
-  const submitLabel = form.querySelector<HTMLElement>('[data-submit-label]')!;
+  const labelEn = form.querySelector<HTMLElement>('.submit-label [lang=en]')!;
+  const labelKo = form.querySelector<HTMLElement>('.submit-label [lang=ko]')!;
   const TOTAL = dots.length;
 
   const render = () => {
@@ -123,9 +116,11 @@ if (form) {
       d.classList.toggle('is-done', i < memories.length);
       d.classList.toggle('is-current', i === step && memories.length < TOTAL);
     });
-    status.textContent = `${TOTAL}단계 중 ${Math.min(memories.length + 1, TOTAL)}단계`;
+    status.textContent = `Step ${Math.min(memories.length + 1, TOTAL)} of ${TOTAL}`;
     finish.hidden = memories.length === 0;
-    submitLabel.textContent = memories.length === TOTAL - 1 ? '모두 내려놓기' : '내려놓기';
+    const last = memories.length === TOTAL - 1;
+    labelEn.textContent = last ? 'Let go of all' : 'Let go';
+    labelKo.textContent = last ? '모두 내려놓기' : '내려놓기';
     list.replaceChildren(
       ...memories.map((m) => {
         const li = document.createElement('li');
@@ -135,11 +130,10 @@ if (form) {
     );
   };
 
-  const goToCh03 = () => {
+  // 3D 체험으로: 감정은 sessionStorage로 넘긴다 (최종 기획 STEP 2 → 3)
+  const goToExperience = () => {
     saveEmotions(memories);
-    placeDarkWords(memories);
-    const ch03 = document.getElementById('ch03');
-    if (ch03) dampedScrollTo(topOf(ch03));
+    location.assign('/experience/');
   };
 
   input.addEventListener('input', () => {
@@ -162,7 +156,7 @@ if (form) {
     saveEmotions(memories);
     input.value = '';
     render();
-    if (memories.length >= TOTAL) goToCh03();
+    if (memories.length >= TOTAL) goToExperience();
     else input.focus();
   });
 
@@ -171,29 +165,13 @@ if (form) {
     if (e.key === 'Enter' && e.isComposing) e.preventDefault();
   });
 
-  finish.addEventListener('click', goToCh03);
+  finish.addEventListener('click', goToExperience);
   skip.addEventListener('click', () => {
     memories.length = 0;
     render();
-    goToCh03();
+    goToExperience();
   });
   render();
-  if (memories.length) placeDarkWords(memories);
-}
-
-/* ---------- Ch03: 적은 기억 → 어둠 속 글자 ---------- */
-function placeDarkWords(words: string[]) {
-  const ul = document.querySelector<HTMLUListElement>('[data-dark-words]');
-  if (!ul) return;
-  ul.replaceChildren(
-    ...words.slice(0, SPOTS.length).map((w, i) => {
-      const li = document.createElement('li');
-      li.textContent = w;
-      li.style.left = `${SPOTS[i].x}%`;
-      li.style.top = `${SPOTS[i].y}%`;
-      return li;
-    }),
-  );
 }
 
 /* ---------- Ch05: 소망 → 오너먼트 ---------- */
@@ -228,16 +206,30 @@ if (wishForm) {
     input.removeAttribute('aria-invalid');
     const slot = SLOTS[count % SLOTS.length];
     count += 1;
+    const design = wishForm.querySelector<HTMLInputElement>('[data-ornament-choice]:checked')?.value ?? '1';
+    layer.querySelectorAll('.ornament.is-new').forEach((o) => o.classList.remove('is-new'));
 
     const wrap = document.createElement('div');
-    wrap.className = 'ornament';
+    wrap.className = 'ornament is-new';
+    wrap.dataset.design = design;
     wrap.style.left = `${slot.x}%`;
     wrap.style.top = `${slot.y}%`;
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'ornament-button';
     btn.setAttribute('aria-expanded', 'false');
-    btn.setAttribute('aria-label', `${count}번째 오너먼트의 소망 보기`);
+    btn.setAttribute('aria-label', `Read wish ${count} (${count}번째 소망 보기)`);
+    const img = document.createElement('img');
+    img.src = `/images/final/ornament-${design}-160.webp`;
+    img.srcset = `/images/final/ornament-${design}-160.webp 160w, /images/final/ornament-${design}-320.webp 320w`;
+    img.sizes = '84px';
+    img.width = 160;
+    img.height = 270;
+    img.alt = '';
+    btn.append(img);
+    const glow = document.createElement('span');
+    glow.className = 'ornament-glow';
+    glow.setAttribute('aria-hidden', 'true');
     const bubble = document.createElement('p');
     bubble.className = 'ornament-wish';
     bubble.id = `wish-${count}`;
@@ -257,7 +249,7 @@ if (wishForm) {
         btn.setAttribute('aria-expanded', 'false');
       }
     });
-    wrap.append(btn, bubble);
+    wrap.append(glow, btn, bubble);
     layer.append(wrap);
     input.value = '';
     done.hidden = false;

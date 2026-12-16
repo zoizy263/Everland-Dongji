@@ -2,8 +2,9 @@
 /**
  * Chapter 05 — 매직트리 · Figma 프레임 8 (16:61)
  * 원화(16:62, y=-227) + 아래쪽 어둠 그라디언트(29:62). 어두운 아래 영역에 소망 입력(신규 디자인, Ch02 입력창 문법).
- * 오너먼트는 사용자가 디자인한 에셋을 받기 전까지 자리 표시용 원으로 둔다(디자인을 임의로 만들지 않는다).
- * 오너먼트 거는 연출과 빛·반짝임은 다음 단계(INTERACTION_PLAN 6절 Ch05).
+ * 2026-12-16 최종: 아래쪽 문양(57:19, 57:21 배경질감2)과 사용자 오너먼트 디자인 5종(오너먼트 디자인1–5.png 컷아웃).
+ * 문양 색은 Figma 내보내기에서 읽은 옅은 금빛 선을 마스크로 재현했다(블렌드 모드 값은 확인하지 못함).
+ * 오너먼트를 걸 때의 공들인 순간: 위에서 내려와 흔들리며 자리 잡고, 한 번 빛난다(축소 모션에서는 페이드만).
  */
 import Bi from '../Bi.astro';
 ---
@@ -23,6 +24,8 @@ import Bi from '../Bi.astro';
     <div class="ornaments" data-ornaments aria-live="polite"></div>
     <div class="tree-shade" aria-hidden="true"></div>
   </div>
+  <div class="tree-pattern tree-pattern--left" aria-hidden="true"></div>
+  <div class="tree-pattern tree-pattern--right" aria-hidden="true"></div>
 
   <div class="wish">
     <div class="wish-head bi-host" tabindex="0" data-bi-tap>
@@ -37,7 +40,18 @@ import Bi from '../Bi.astro';
     </div>
 
     <form class="wish-form" data-wish-form novalidate>
-      <label class="visually-hidden" for="wish-input">새해 소망 (Your wish)</label>
+      <fieldset class="ornament-picker">
+        <legend class="picker-legend"><Bi ko="오너먼트를 고르세요" en="Choose an ornament" /></legend>
+        <div class="picker-options">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <label class="picker-option">
+              <input type="radio" name="ornament" value={String(n)} checked={n === 1} data-ornament-choice />
+              <img src={`/images/final/ornament-${n}-160.webp`} width="160" height="270" alt={`Ornament design ${n}`} loading="lazy" decoding="async" />
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <label class="visually-hidden" for="wish-input">Your wish (새해 소망)</label>
       <div class="wish-field">
         <input
           id="wish-input"
@@ -47,20 +61,20 @@ import Bi from '../Bi.astro';
           maxlength="60"
           autocomplete="off"
           enterkeyhint="send"
-          placeholder="새해 소망을 적어 주세요."
+          placeholder="Write your wish for the new year."
           aria-describedby="wish-error"
           data-wish-input
         />
-        <button class="pill wish-submit" type="submit">오너먼트 걸기</button>
+        <button class="pill wish-submit" type="submit"><Bi self ko="오너먼트 걸기" en="Hang the ornament" /></button>
       </div>
       <p class="wish-error" id="wish-error" role="alert" data-wish-error hidden>
-        소망을 한 줄 적어 주세요. <span lang="en">Please write a wish first.</span>
+        Please write a wish first. <span lang="ko">소망을 한 줄 적어 주세요.</span>
       </p>
     </form>
 
     <div class="wish-done" data-wish-done hidden>
-      <p class="wish-done-title">소망이 매직트리에 걸렸습니다. <span lang="en">Your wish is on the tree.</span></p>
-      <p class="wish-done-note">나무에 걸린 오너먼트를 누르면 소망을 다시 볼 수 있습니다. 소망을 더 걸어도 됩니다.</p>
+      <p class="wish-done-title">Your wish is on the tree. <span lang="ko">소망이 매직트리에 걸렸습니다.</span></p>
+      <p class="wish-done-note">Select an ornament on the tree to read its wish again. You can hang more wishes. <span lang="ko">나무에 걸린 오너먼트를 누르면 소망을 다시 볼 수 있습니다.</span></p>
     </div>
   </div>
 </section>
@@ -121,19 +135,56 @@ import Bi from '../Bi.astro';
     height: clamp(14px, calc(36 * var(--u)), 36px);
     background: rgb(220 192 142 / 0.8);
   }
-  /* 자리 표시용 오너먼트: 사용자 디자인 에셋으로 교체 예정 */
+  /* 사용자 오너먼트 디자인(투명 컷아웃) */
   .ornaments :global(.ornament-button) {
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    border: 2px solid var(--gold-400);
-    background: rgb(223 222 222 / 0.92);
-    box-shadow: 0 2px 10px rgb(0 0 0 / 0.35);
+    display: block;
+    width: clamp(44px, calc(84 * var(--u)), 84px);
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    transform-origin: 50% 0;
+    filter: drop-shadow(0 4px 8px rgb(0 0 0 / 0.45));
     transition: transform var(--dur-press) var(--ease-out);
   }
+  .ornaments :global(.ornament-button img) { display: block; width: 100%; height: auto; }
   .ornaments :global(.ornament-button:active) { transform: scale(0.97); }
+  .ornaments :global(.ornament-button:focus-visible) { outline: 2px solid var(--gold-300); outline-offset: 4px; border-radius: 8px; }
+  /* 거는 순간: 위에서 내려와 흔들리며 자리 잡는다 */
+  .ornaments :global(.ornament.is-new) { animation: ornament-hang 900ms var(--ease-out) both; transform-origin: 50% 0; }
+  .ornaments :global(.ornament.is-new .ornament-glow) { animation: ornament-glow 1200ms var(--ease-out) 300ms both; }
+  .ornaments :global(.ornament-glow) {
+    position: absolute;
+    left: 50%;
+    top: 55%;
+    width: 180%;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgb(255 226 160 / 0.75), rgb(255 226 160 / 0));
+    opacity: 0;
+    pointer-events: none;
+  }
+  @keyframes ornament-hang {
+    0% { opacity: 0; transform: translateY(-40px) rotate(-6deg); }
+    45% { opacity: 1; transform: translateY(0) rotate(4deg); }
+    70% { transform: rotate(-2deg); }
+    100% { opacity: 1; transform: none; }
+  }
+  @keyframes ornament-glow {
+    0% { opacity: 0; scale: 0.6; }
+    35% { opacity: 1; }
+    100% { opacity: 0; scale: 1.25; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ornaments :global(.ornament.is-new) { animation: ornament-fade 300ms ease both; }
+    .ornaments :global(.ornament.is-new .ornament-glow) { animation: none; }
+    @keyframes ornament-fade { from { opacity: 0; } to { opacity: 1; } }
+  }
   .ornaments :global(.ornament-wish) {
     position: absolute;
+    z-index: 1;
     top: calc(100% + 8px);
     width: max-content;
     max-width: min(18rem, 70vw);
@@ -149,6 +200,39 @@ import Bi from '../Bi.astro';
     transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out);
   }
   .ornaments :global(.ornament-wish[hidden]) { display: block; opacity: 0; transform: scale(0.95); pointer-events: none; visibility: hidden; }
+
+  /* Figma 57:19, 57:21 배경질감2: 958×638, 아래 어둠 위의 옅은 금빛 문양 */
+  .tree-pattern {
+    position: absolute;
+    z-index: 1;
+    width: calc(958 * var(--u));
+    height: calc(638 * var(--u));
+    background: rgb(214 184 120);
+    opacity: 0.2;
+    -webkit-mask: var(--pattern) center / 100% 100% no-repeat;
+    mask: var(--pattern) center / 100% 100% no-repeat;
+    pointer-events: none;
+  }
+  .tree-pattern--left { --pattern: url('/images/final/tree-pattern-left.webp'); left: 0; top: calc(728 * var(--u)); }
+  .tree-pattern--right { --pattern: url('/images/final/tree-pattern-right.webp'); left: calc(960 * var(--u)); top: calc(695 * var(--u)); }
+  @media (max-aspect-ratio: 1/1) {
+    .tree-pattern { width: 50%; height: auto; aspect-ratio: 958 / 638; top: auto; bottom: 0; }
+    .tree-pattern--right { left: 50%; }
+  }
+
+  /* ---- 오너먼트 고르기 (신규 디자인) ---- */
+  .ornament-picker { border: 0; padding: 0; margin: 0 0 var(--space-5); min-width: 0; }
+  .picker-legend { margin: 0 auto var(--space-3); font-size: 1rem; color: var(--text); }
+  .picker-options { display: flex; justify-content: center; flex-wrap: wrap; gap: clamp(0.5rem, calc(24 * var(--u)), 1.5rem); }
+  .picker-option { position: relative; display: grid; place-items: center; width: clamp(52px, calc(84 * var(--u)), 84px); padding: 6px; border-radius: 14px; cursor: pointer; touch-action: manipulation; transition: background-color var(--dur-ui) ease; }
+  .picker-option input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+  .picker-option img { width: 100%; height: auto; filter: drop-shadow(0 3px 6px rgb(0 0 0 / 0.4)); transition: transform var(--dur-press) var(--ease-out); }
+  .picker-option:has(input:checked) { background: rgb(223 222 222 / 0.14); box-shadow: inset 0 0 0 2px var(--gold-300); }
+  .picker-option:has(input:focus-visible) { outline: 2px solid var(--gold-300); outline-offset: 3px; }
+  .picker-option:active img { transform: scale(0.97); }
+  @media (hover: hover) and (pointer: fine) {
+    .picker-option:hover { background: rgb(223 222 222 / 0.08); }
+  }
 
   /* ---- 소망 입력: 어두운 아래 영역 ---- */
   .wish {
