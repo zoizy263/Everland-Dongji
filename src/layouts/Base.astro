@@ -20,8 +20,10 @@ interface Props {
   current?: string;
   /** 3D 체험처럼 화면 전체를 쓰는 페이지: 상단 메뉴와 푸터를 빼고, 학업 목적 고지는 페이지가 직접 넣는다 */
   bare?: boolean;
+  /** 메인 페이지 가로 진행: main이 가로 트랙이 되고, 푸터는 페이지가 마지막 섹션 안에 직접 넣는다 */
+  horizontal?: boolean;
 }
-const { title, description, current, bare = false } = Astro.props;
+const { title, description, current, bare = false, horizontal = false } = Astro.props;
 ---
 <!doctype html>
 <html lang="en">
@@ -36,13 +38,14 @@ const { title, description, current, bare = false } = Astro.props;
     <title>{title}</title>
     <slot name="head" />
   </head>
-  <body class:list={{ 'is-bare': bare }}>
+  <body class:list={{ 'is-bare': bare, 'is-horizontal': horizontal }}>
     <a class="skip-link" href="#main">본문 바로가기 (Skip to content)</a>
     {!bare && <SiteHeader current={current} />}
-    <main id="main" tabindex="-1">
+    <main id="main" tabindex="-1" class:list={{ 'h-track': horizontal }} data-hscroll={horizontal ? '' : undefined}>
       <slot />
     </main>
-    {!bare && <SiteFooter />}
+    {!bare && !horizontal && <SiteFooter />}
+    <slot name="after-main" />
     <script>
       import '../scripts/site.ts';
     </script>

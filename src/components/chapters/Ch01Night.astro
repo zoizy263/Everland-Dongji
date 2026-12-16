@@ -10,7 +10,7 @@ const fg = '/images/ch01-foreground';
 const srcset = (base: string) => `${base}-960.webp 960w, ${base}-1440.webp 1440w, ${base}-2228.webp 2228w`;
 ---
 <section class="ch01" id="ch01" aria-labelledby="ch01-title" data-chapter="1">
-  <div class="scene scene-hero" data-scene="hero">
+  <div class="scene scene-hero" data-scene="hero" data-panel>
     <div class="pano" data-depth="1" aria-hidden="true">
       <img
         class="pano-img"
@@ -45,7 +45,7 @@ const srcset = (base: string) => `${base}-960.webp 960w, ${base}-1440.webp 1440w
     </p>
   </div>
 
-  <div class="scene scene-intro" id="ch01-intro" data-scene="intro">
+  <div class="scene scene-intro" id="ch01-intro" data-scene="intro" data-panel>
     <div class="pano pano--still" aria-hidden="true">
       <img class="pano-img pano-muted" src={`${pano}-1440.webp`} srcset={srcset(pano)} sizes="316vh" width="2228" height="705" alt="" loading="lazy" decoding="async" />
     </div>
@@ -56,7 +56,7 @@ const srcset = (base: string) => `${base}-960.webp 960w, ${base}-1440.webp 1440w
       <p class="intro-en" lang="en">On the longest night of the year, winter unfolds at Everland.</p>
       <p class="intro-title" lang="ko">동지(冬至)</p>
       <p class="intro-ko" lang="ko">일 년 중 가장 긴밤, 에버랜드의 겨울이 펼쳐집니다.</p>
-      <a class="pill intro-cta" href="#ch02" data-begin>
+      <a class="pill intro-cta" href="#customs-intro" data-begin>
         Begin the Story→
         <span class="visually-hidden" lang="ko">이야기 시작하기</span>
       </a>

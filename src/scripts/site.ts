@@ -103,11 +103,19 @@ sheet?.addEventListener('close', () => openBtn?.setAttribute('aria-expanded', 'f
 openBtn?.setAttribute('aria-expanded', 'false');
 
 /* ---------- 4. 메뉴 바탕 ---------- */
+// 세로 페이지는 창 스크롤, 메인의 가로 진행은 트랙과 지금 섹션의 세로 스크롤을 본다
 const root = document.documentElement;
+const track = document.querySelector<HTMLElement>('main[data-hscroll]');
 const onScroll = () => {
-  const past = window.scrollY > window.innerHeight * 0.6;
+  let past = window.scrollY > window.innerHeight * 0.6;
+  if (track) {
+    const w = track.clientWidth || 1;
+    const panel = track.querySelectorAll<HTMLElement>('[data-panel]')[Math.round(track.scrollLeft / w)];
+    past = track.scrollLeft > w * 0.6 || (panel?.scrollTop ?? 0) > window.innerHeight * 0.6;
+  }
   if (past) root.dataset.scrolled = '';
   else delete root.dataset.scrolled;
 };
 window.addEventListener('scroll', onScroll, { passive: true });
+track?.addEventListener('scroll', onScroll, { passive: true, capture: true });
 onScroll();

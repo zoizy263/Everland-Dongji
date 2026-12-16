@@ -11,7 +11,7 @@ import { NAV } from '../data/site';
 
 interface Props { current?: string }
 const { current = '' } = Astro.props;
-const isCurrent = (href: string) => current && href.startsWith(current);
+const isCurrent = (href: string) => !!current && (href === '/' ? current === '/' : current.startsWith(href));
 ---
 <header class="site-header" data-header>
   <Logo />
@@ -52,12 +52,6 @@ const isCurrent = (href: string) => current && href.startsWith(current);
       </button>
     </div>
     <ul class="sheet-list">
-      <li>
-        <a href="/" aria-current={current === '/' ? 'page' : undefined}>
-          <span class="sheet-ko" lang="ko">동지의 밤</span>
-          <span class="sheet-en" lang="en">The Longest Night</span>
-        </a>
-      </li>
       {NAV.map((item) => (
         <li>
           <a href={item.href} aria-current={isCurrent(item.href) ? 'page' : undefined}>
