@@ -5,20 +5,128 @@ import Ch02Memory from '../components/chapters/Ch02Memory.astro';
 import CustomsIntro from '../components/chapters/CustomsIntro.astro';
 import Ch04Customs from '../components/chapters/Ch04Customs.astro';
 import Ch05Tree from '../components/chapters/Ch05Tree.astro';
+import SiteFooter from '../components/SiteFooter.astro';
 ---
 <Base
-  title="에버랜드 · 동지의 밤 (Everland · The Longest Night)"
+  title="에버랜드 · 동지의 밤 (Everland · Dongji Night)"
   description="일 년 중 가장 긴 밤, 에버랜드의 겨울. 기억을 내려놓고 3D 에버랜드에서 붉은 팥으로 어둠을 걷어 낸 뒤 매직트리에 소망을 거는 브랜드 경험 프로토타입."
   current="/"
+  horizontal
 >
   <link slot="head" rel="preload" as="image" href="/images/ch01-panorama-2228.webp" imagesrcset="/images/ch01-panorama-960.webp 960w, /images/ch01-panorama-1440.webp 1440w, /images/ch01-panorama-2228.webp 2228w" imagesizes="316vh" />
-  <!-- 최종 기획 흐름: STEP 1 메인·동지 소개 → 동지 풍습 설명 → STEP 2 감정 입력 → (STEP 3–6 /experience/ 3D 맵) → STEP 7 매직트리 → 풍습 더 알아보기 -->
+  <!--
+    가로 진행 (2026-12-17 수정 요청 4절)
+    STEP 1 메인(Ch01 히어로) → STEP 2 동지 소개·액막이 풍습(Ch01 소개, 동지 풍습 설명, 한국의 동지 풍습)
+    → STEP 3 감정 입력(Ch02) → STEP 4–6 /experience/ (V7 3D)
+    → STEP 7–8 소원과 오너먼트(Ch05) → STEP 9–10 /magic-tree/ (V6 3D)
+  -->
   <Ch01Night />
   <CustomsIntro />
-  <Ch02Memory />
-  <Ch05Tree />
   <Ch04Customs />
+  <Ch02Memory />
+  <div class="panel-tree" data-panel>
+    <Ch05Tree />
+    <SiteFooter />
+  </div>
+
+  <nav class="hs-nav" aria-label="섹션 이동 (Sections)" slot="after-main">
+    <button class="hs-btn" type="button" data-hs-prev>
+      <span class="visually-hidden">이전 섹션 (Previous section)</span>
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" stroke-width="1.75" /></svg>
+    </button>
+    <span class="hs-count" data-hs-count aria-live="polite">1 / 6</span>
+    <button class="hs-btn" type="button" data-hs-next>
+      <span class="visually-hidden">다음 섹션 (Next section)</span>
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.75" /></svg>
+    </button>
+  </nav>
+
   <script>
+    import '../scripts/hscroll.ts';
     import '../scripts/chapters.ts';
   </script>
 </Base>
+
+<style is:global>
+  /* ---- 가로 진행 트랙 (신규 디자인: 레이아웃 방식만 바꾸고 각 섹션의 디자인은 그대로) ---- */
+  html:has(body.is-horizontal),
+  body.is-horizontal {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  .h-track {
+    display: flex;
+    height: 100dvh;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    outline: none;
+  }
+  .h-track::-webkit-scrollbar { display: none; }
+  /* 입력 중에는 손가락이 미끄러져도 섹션이 넘어가지 않는다 */
+  .h-track[data-locked] { overflow-x: hidden; }
+  /* Ch01은 장면 두 개가 각각 한 장이 된다 */
+  .h-track > .ch01 { display: contents; }
+  .h-track [data-panel] {
+    flex: 0 0 100%;
+    width: 100%;
+    height: 100dvh;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    scrollbar-width: none;
+    background-color: var(--night-900);
+  }
+  .h-track [data-panel]::-webkit-scrollbar { display: none; }
+  /* 좁은 화면: 떠 있는 이전/다음 버튼이 장의 마지막 줄을 가리지 않도록 끝에 여백을 둔다 */
+  @media (max-width: 760px) {
+    .h-track [data-panel]::after { content: ''; display: block; height: calc(76px + env(safe-area-inset-bottom)); }
+    .h-track > .ch01 > [data-panel]::after { display: none; }
+  }
+  .panel-tree { background: var(--night-900); }
+
+  .hs-nav {
+    position: fixed;
+    right: calc(max(52 * var(--u), 16px) + env(safe-area-inset-right));
+    bottom: calc(max(28 * var(--u), 12px) + env(safe-area-inset-bottom));
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border-radius: 999px;
+    background: rgb(12 14 28 / 0.72);
+    border: 1px solid rgb(223 222 222 / 0.18);
+    color: var(--pearl-50);
+  }
+  .hs-btn {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform var(--dur-press) var(--ease-out), opacity var(--dur-ui) ease;
+  }
+  .hs-btn:active { transform: scale(0.97); }
+  .hs-btn:disabled { opacity: 0.35; cursor: default; }
+  @media (hover: hover) and (pointer: fine) {
+    .hs-btn:not(:disabled):hover { background: rgb(223 222 222 / 0.1); }
+  }
+  .hs-count {
+    min-width: 3.2em;
+    text-align: center;
+    font-family: var(--font-ui);
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+  }
+</style>

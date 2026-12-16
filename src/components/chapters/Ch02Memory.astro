@@ -11,12 +11,12 @@
  */
 import Bi from '../Bi.astro';
 ---
-<section class="ch02" id="ch02" aria-labelledby="ch02-title" data-chapter="2">
+<section class="ch02" id="ch02" aria-labelledby="ch02-title" data-chapter="2" data-panel>
   <div class="texture" aria-hidden="true"></div>
   <div class="glow" aria-hidden="true"></div>
   <h2 class="visually-hidden" id="ch02-title">Memories to Let Go · 내려놓고 싶은 기억</h2>
 
-  <form class="memory-form" data-memory-form novalidate>
+  <form class="memory-form" data-memory-form data-hscroll-lock novalidate>
     <ol class="steps" aria-label="Steps · 입력 단계">
       {[1, 2, 3].map((n) => (
         <li class:list={['step', n === 1 && 'is-current']} data-step-dot>

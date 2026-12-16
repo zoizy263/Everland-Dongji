@@ -17,7 +17,7 @@ const viewports = [
   { name: 'mobile', width: 390, height: 844, touch: true },
 ];
 const pages = ['/', '/animals/', '/attractions/', '/guide/', '/directions/'];
-const scenes = ['[data-scene="hero"]', '[data-scene="intro"]', '#customs-intro', '#ch02', '#ch05', '#ch04'];
+const scenes = ['[data-scene="hero"]', '[data-scene="intro"]', '#customs-intro', '#ch04', '#ch02', '#ch05'];
 
 const browser = await chromium.launch();
 const report = [];
@@ -44,7 +44,8 @@ for (const vp of viewports) {
         const r = el.getBoundingClientRect();
         const cs = getComputedStyle(el);
         if (cs.position === 'fixed' || r.width === 0) return;
-        if (el.closest('[aria-hidden="true"], .visually-hidden, dialog, .pano, .glow, .darkness, .stage, .tree-scene')) return;
+        // 메인의 가로 트랙은 장이 옆으로 이어지는 것이 정상이다(장 안 넘침은 interactions.mjs가 본다)
+        if (el.closest('[aria-hidden="true"], .visually-hidden, dialog, .pano, .glow, .darkness, .stage, .tree-scene, main[data-hscroll]')) return;
         if (r.right > vw + 1 || r.left < -1) out.push(`${el.tagName.toLowerCase()}.${[...el.classList].join('.')} ${Math.round(r.left)}..${Math.round(r.right)}`);
       });
       return { hOverflow: document.documentElement.scrollWidth > vw, offscreen: out.slice(0, 12) };

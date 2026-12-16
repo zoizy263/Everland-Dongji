@@ -1,73 +1,29 @@
 /**
  * 메인 페이지 챕터 스크립트 (정적 단계)
- * - Ch01: 약 5초 뒤 장면 B(동지 소개)로 자동 전환 (CLAUDE.md 10.3, INTERACTION_PLAN 7.2)
+ * - Ch01: 약 5초 뒤 장면 B(동지 소개)로 자동 전환 (CLAUDE.md 10.3). 2026-12-17부터 가로 진행(hscroll.ts)
  * - "Begin the Story" → 동지 풍습 설명 장면 (최종 기획 STEP 1)
  * - Ch02: 3단계 기억 입력, 건너뛰기 → 3D 체험(/experience/)으로 이동 (STEP 2 → 3)
- * - Ch05: 오너먼트 디자인을 골라 소망을 적으면 매직트리에 걸린다 (STEP 7)
+ * - Ch05: 오너먼트 디자인을 골라 소망을 적으면 공용 저장소에 저장하고 매직트리에 건 뒤 V6 광장(/magic-tree/)으로 간다 (STEP 7–9)
  * 사용자가 적은 내용은 이 탭의 sessionStorage에만 둔다(3D 맵으로 넘어가도 유지, 탭을 닫으면 삭제).
  * 전송, localStorage, 쿠키는 쓰지 않는다. (2026-12-16 최종 기획 STEP 2)
  */
 import { loadEmotions, saveEmotions } from '../experience/emotions';
+import { currentIndex, goToElement, panelOf } from './hscroll';
+import { checkWish, createStore, rememberMine, type WishProblem } from '../magic-tree/store';
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-/* ---------- 공통: 감쇠 스크롤 (사용자 입력이 들어오면 즉시 멈춘다) ---------- */
-let stopScroll: (() => void) | null = null;
-
-function dampedScrollTo(targetY: number, onDone?: () => void) {
-  stopScroll?.();
-  if (reduceMotion.matches) {
-    window.scrollTo(0, targetY);
-    onDone?.();
-    return;
-  }
-  const LAMBDA = 5; // 1/s (INTERACTION_PLAN 7.2)
-  let y = window.scrollY;
-  let last = performance.now();
-  let raf = 0;
-  const cancelEvents = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
-  const stop = () => {
-    cancelAnimationFrame(raf);
-    cancelEvents.forEach((t) => window.removeEventListener(t, stop));
-    stopScroll = null;
-  };
-  cancelEvents.forEach((t) => window.addEventListener(t, stop, { passive: true }));
-  const step = (now: number) => {
-    const dt = Math.min((now - last) / 1000, 0.05);
-    last = now;
-    y += (targetY - y) * (1 - Math.exp(-LAMBDA * dt));
-    if (Math.abs(targetY - y) < 0.6) {
-      window.scrollTo(0, targetY);
-      stop();
-      onDone?.();
-      return;
-    }
-    window.scrollTo(0, y);
-    raf = requestAnimationFrame(step);
-  };
-  raf = requestAnimationFrame(step);
-  stopScroll = stop;
-}
-
-const topOf = (el: Element) => el.getBoundingClientRect().top + window.scrollY;
-
-/* ---------- Ch01: 5초 자동 전환 ---------- */
+/* ---------- Ch01: 약 5초 뒤 동지 소개로 자동 전환 (가로 진행) ---------- */
 const intro = document.getElementById('ch01-intro');
 if (intro) {
   const DELAY = 5000;
   let remaining = DELAY;
   let started = performance.now();
   let timer = 0;
-
   const fire = () => {
-    // 이미 소개 장면이나 그 아래에 있으면 아무것도 하지 않는다
-    if (window.scrollY >= topOf(intro) - 8) return;
-    if (reduceMotion.matches) {
-      window.scrollTo(0, topOf(intro));
-      intro.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, easing: 'ease' });
-    } else {
-      dampedScrollTo(topOf(intro));
-    }
+    // 주소에 #이 있거나(다른 장면으로 바로 온 경우) 이미 소개 장면 이후에 있으면 아무것도 하지 않는다
+    if (location.hash || currentIndex() >= panelOf(intro)) return;
+    goToElement(intro);
   };
   const start = () => {
     started = performance.now();
@@ -89,10 +45,10 @@ document.querySelector<HTMLAnchorElement>('[data-begin]')?.addEventListener('cli
   const target = document.getElementById('customs-intro');
   if (!target) return;
   e.preventDefault();
-  dampedScrollTo(topOf(target), () => {
-    target.querySelector<HTMLElement>('[tabindex]')?.focus({ preventScroll: true });
-  });
+  e.stopPropagation();
+  goToElement(target);
   history.replaceState(null, '', '#customs-intro');
+  window.setTimeout(() => target.querySelector<HTMLElement>('[tabindex]')?.focus({ preventScroll: true }), reduceMotion.matches ? 0 : 700);
 });
 
 /* ---------- Ch02: 기억 입력 ---------- */
@@ -193,20 +149,58 @@ if (wishForm) {
   const done = document.querySelector<HTMLElement>('[data-wish-done]')!;
   let count = 0;
 
-  wishForm.addEventListener('submit', (e) => {
+  const store = createStore();
+  const submit = wishForm.querySelector<HTMLButtonElement>('.wish-submit')!;
+  const MESSAGES: Record<WishProblem | 'save', [string, string]> = {
+    empty: ['Please write a wish first.', '소망을 한 줄 적어 주세요.'],
+    'too-long': ['Please keep your wish within 60 characters.', '소망은 60자 안으로 적어 주세요.'],
+    'personal-info': [
+      'Your wish is public, so please remove phone numbers, email addresses or links.',
+      '소원은 공개되니 전화번호, 이메일, 링크를 지워 주세요.',
+    ],
+    save: ['Your wish could not be saved. Check your connection and try again.', '소원을 저장하지 못했습니다. 연결을 확인하고 다시 걸어 주세요.'],
+  };
+  const showError = (key: WishProblem | 'save') => {
+    const [en, ko] = MESSAGES[key];
+    const span = document.createElement('span');
+    span.lang = 'ko';
+    span.textContent = ko;
+    error.replaceChildren(en + ' ', span);
+    error.hidden = false;
+    input.setAttribute('aria-invalid', 'true');
+    input.focus();
+  };
+  let saving = false;
+
+  wishForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const wish = input.value.trim();
-    if (!wish) {
-      error.hidden = false;
-      input.setAttribute('aria-invalid', 'true');
-      input.focus();
+    if (saving) return; // 저장 중에는 같은 소원을 두 번 보내지 않는다
+    const checked = checkWish(input.value);
+    if (!checked.ok) {
+      showError(checked.problem);
       return;
     }
+    const wish = checked.text;
     error.hidden = true;
     input.removeAttribute('aria-invalid');
+    const designValue = wishForm.querySelector<HTMLInputElement>('[data-ornament-choice]:checked')?.value ?? '1';
+    saving = true;
+    submit.setAttribute('aria-busy', 'true');
+    submit.disabled = true;
+    let saved: { id: string };
+    try {
+      saved = await store.add(wish, Number(designValue));
+      rememberMine(saved.id);
+    } catch {
+      saving = false;
+      submit.disabled = false;
+      submit.removeAttribute('aria-busy');
+      showError('save');
+      return;
+    }
     const slot = SLOTS[count % SLOTS.length];
     count += 1;
-    const design = wishForm.querySelector<HTMLInputElement>('[data-ornament-choice]:checked')?.value ?? '1';
+    const design = designValue;
     layer.querySelectorAll('.ornament.is-new').forEach((o) => o.classList.remove('is-new'));
 
     const wrap = document.createElement('div');
@@ -253,6 +247,10 @@ if (wishForm) {
     layer.append(wrap);
     input.value = '';
     done.hidden = false;
+    // 거는 순간을 보여 준 뒤 V6 매직트리 광장으로 넘어간다(STEP 9)
+    const to = `/magic-tree/?mine=${encodeURIComponent(saved.id)}`;
+    done.querySelector<HTMLAnchorElement>('[data-wish-go]')?.setAttribute('href', to);
+    window.setTimeout(() => location.assign(to), reduceMotion.matches ? 700 : 1900);
   });
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.isComposing) e.preventDefault();

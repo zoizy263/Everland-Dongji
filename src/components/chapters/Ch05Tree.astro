@@ -39,7 +39,7 @@ import Bi from '../Bi.astro';
       />
     </div>
 
-    <form class="wish-form" data-wish-form novalidate>
+    <form class="wish-form" data-wish-form data-hscroll-lock novalidate>
       <fieldset class="ornament-picker">
         <legend class="picker-legend"><Bi ko="오너먼트를 고르세요" en="Choose an ornament" /></legend>
         <div class="picker-options">
@@ -62,19 +62,24 @@ import Bi from '../Bi.astro';
           autocomplete="off"
           enterkeyhint="send"
           placeholder="Write your wish for the new year."
-          aria-describedby="wish-error"
+          aria-describedby="wish-public wish-error"
           data-wish-input
         />
         <button class="pill wish-submit" type="submit"><Bi self ko="오너먼트 걸기" en="Hang the ornament" /></button>
       </div>
+      <p class="wish-public" id="wish-public">
+        Your wish and ornament will be visible to other visitors on the Magic Tree. Please don't include names, phone numbers or other personal details.
+        <span lang="ko">소원과 오너먼트는 매직트리에서 다른 방문객에게 공개됩니다. 이름, 전화번호 같은 개인정보는 적지 마세요.</span>
+      </p>
       <p class="wish-error" id="wish-error" role="alert" data-wish-error hidden>
         Please write a wish first. <span lang="ko">소망을 한 줄 적어 주세요.</span>
       </p>
     </form>
 
-    <div class="wish-done" data-wish-done hidden>
+    <div class="wish-done" data-wish-done hidden role="status">
       <p class="wish-done-title">Your wish is on the tree. <span lang="ko">소망이 매직트리에 걸렸습니다.</span></p>
-      <p class="wish-done-note">Select an ornament on the tree to read its wish again. You can hang more wishes. <span lang="ko">나무에 걸린 오너먼트를 누르면 소망을 다시 볼 수 있습니다.</span></p>
+      <p class="wish-done-note">Taking you to the Magic Tree plaza, where your ornament hangs with other visitors' wishes. <span lang="ko">다른 방문객의 소원과 함께 걸린 매직트리 광장으로 이동합니다.</span></p>
+      <a class="pill" href="/magic-tree/" data-wish-go>Go to the Magic Tree plaza</a>
     </div>
   </div>
 </section>
@@ -298,6 +303,10 @@ import Bi from '../Bi.astro';
     font-size: clamp(1rem, calc(24 * var(--u)), 1.5rem);
     padding-inline: 1.4em;
   }
+  .wish-public { margin: var(--space-3) auto 0; max-width: 60ch; font-family: var(--font-ui); font-size: 0.875rem; line-height: 1.55; color: var(--text-muted); }
+  .wish-public span { display: block; font-family: var(--font-body); }
+  .wish-submit[aria-busy='true'] { opacity: 0.7; cursor: progress; }
+  .wish-done .pill { justify-self: center; margin-top: var(--space-2); }
   .wish-error { margin-top: var(--space-3); color: var(--azuki-400); font-size: 0.9375rem; }
   .wish-error span { display: block; font-size: 0.875rem; }
   .wish-done { display: grid; gap: var(--space-2); }

@@ -3,7 +3,7 @@
  * Chapter 04 — 한국의 동지 풍습 · 신규 디자인 (Figma에 화면 없음, 사용자 확인 필요)
  * 화면 성격: Read. 연출 없이 가독성 우선 (CLAUDE.md 11.1)
  * 구성: 제목 → 항목 3개(왼쪽 제목 · 오른쪽 본문, 사이는 머리카락 선) → 밝아진 에버랜드 원화 띠 → 그 밖의 풍습
- * 2026-12-16: 최종 흐름(STEP 1–7)에 없는 장이라 매직트리 뒤 맺음 장으로 옮겼다. '매직트리로 가기' 버튼은 뺐다
+ * 2026-12-16: 매직트리 뒤 맺음 장으로 옮겼다가, 2026-12-17 수정 요청(STEP 2 '동지의 의미와 액막이 풍습')에 따라 감정 입력 앞으로 다시 옮겼다
  * 카드 나열을 쓰지 않는다. 항목마다 영어 기본, 마우스 호버·포커스·탭으로 한국어 (2026-12-16) (CLAUDE.md 10.2, 전환 단위: 항목)
  */
 import Bi from '../Bi.astro';
@@ -21,8 +21,8 @@ const entries = [
   },
   {
     id: 'red-beans',
-    ko: { h: '붉은 팥의 액막이', p: '붉은색은 나쁜 기운을 쫓는 색으로 여겨졌습니다. 그래서 팥죽을 먹기 전에 대문과 담, 집 안 곳곳에 뿌려 한 해의 액운과 잡귀를 막았습니다. 앞 장에서 뿌린 팥이 바로 이 풍습에서 왔습니다.' },
-    en: { h: 'Red Beans Against Misfortune', p: 'Red was believed to drive evil away. Before eating, people sprinkled the porridge on gates, walls and corners of the house to keep misfortune and evil spirits out for the year ahead. The red beans you scattered in the last chapter come from this custom.' },
+    ko: { h: '붉은 팥의 액막이', p: '붉은색은 나쁜 기운을 쫓는 색으로 여겨졌습니다. 그래서 팥죽을 먹기 전에 대문과 담, 집 안 곳곳에 뿌려 한 해의 액운과 잡귀를 막았습니다. 이어지는 체험에서 뿌릴 팥이 바로 이 풍습에서 왔습니다.' },
+    en: { h: 'Red Beans Against Misfortune', p: 'Red was believed to drive evil away. Before eating, people sprinkled the porridge on gates, walls and corners of the house to keep misfortune and evil spirits out for the year ahead. The red beans you will scatter in the next chapter come from this custom.' },
   },
 ];
 
@@ -31,7 +31,7 @@ const more = [
   { ko: ['새해 달력', '새해 달력을 주고받으며 다가올 한 해를 준비했습니다.'], en: ['New-Year Calendars', 'Exchanging calendars for the coming year to prepare for it together.'] },
 ];
 ---
-<section class="ch04" id="ch04" aria-labelledby="ch04-title" data-chapter="4">
+<section class="ch04" id="ch04" aria-labelledby="ch04-title" data-chapter="4" data-panel>
   <header class="ch04-head bi-host" tabindex="0" data-bi-tap>
     <h2 class="ch04-title" id="ch04-title">
       <Bi ko="한국의 동지 풍습" en="Dongji Customs of Korea" />

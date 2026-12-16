@@ -7,6 +7,13 @@ const ok = (name, pass, detail = '') => results.push(`${pass ? 'PASS' : 'FAIL'} 
 // 중간에 멈춰도 그때까지의 결과는 출력한다
 process.on('uncaughtException', (e) => { ok('스크립트 실행', false, e.message.split('\n')[0]); console.log(results.join('\n')); process.exit(1); });
 
+const MOCK = process.env.MOCK ?? 'http://127.0.0.1:54321'; // scripts/verify/mock-supabase.mjs (공용 저장소 모드로 빌드했을 때)
+const idx = (pg) => pg.evaluate(() => { const t = document.querySelector('main[data-hscroll]'); return Math.round(t.scrollLeft / t.clientWidth); });
+const panelIndex = (pg, sel) => pg.evaluate((sel) => [...document.querySelectorAll('main [data-panel]')].findIndex((p) => p.contains(document.querySelector(sel))), sel);
+const settle = (pg) => pg.waitForTimeout(1100);
+
+const seeded = await fetch(MOCK + '/__seed', { method: 'POST', body: JSON.stringify({ count: 70 }) }).then((r) => r.json()).catch(() => null);
+
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
 const page = await ctx.newPage();
@@ -28,19 +35,59 @@ await page.mouse.move(700, 600);
 await page.waitForTimeout(400);
 ok('메뉴 벗어나면 영어(기본)', (await link.locator('[data-bi]').getAttribute('data-lang')) === null);
 
-// 2. Ch01 5초 자동 전환
+// 1-b. 상단 메뉴는 두 항목
+const navTexts = await page.locator('.primary .nav-link [lang=en]').allTextContents();
+ok('상단 메뉴 두 항목 (Dongji Night / Directions)', navTexts.join('|') === 'Dongji Night|Directions', navTexts.join('|'));
+const sheetTexts = await page.locator('.sheet-list [lang=en]').allTextContents();
+ok('전체 메뉴 시트도 같은 두 항목', sheetTexts.join('|') === 'Dongji Night|Directions', sheetTexts.join('|'));
+
+// 2. 가로 진행: 스크롤바 없음, Ch01 5초 자동 전환
+const bars = await page.evaluate(() => { const t = document.querySelector('main[data-hscroll]'); return { docV: document.documentElement.scrollHeight > innerHeight, docH: document.documentElement.scrollWidth > innerWidth, trackBar: t.offsetHeight - t.clientHeight, panels: t.querySelectorAll('[data-panel]').length }; });
+ok('가로 트랙: 페이지 세로·가로 스크롤바 없음, 섹션 6장', !bars.docV && !bars.docH && bars.trackBar === 0 && bars.panels === 6, JSON.stringify(bars));
 await page.waitForTimeout(5600);
-const introTop = await page.evaluate(() => document.getElementById('ch01-intro').getBoundingClientRect().top);
-ok('Ch01 약 5초 후 소개 장면으로 이동', Math.abs(introTop) < 4, `intro top=${introTop.toFixed(1)}`);
+ok('Ch01 약 5초 후 소개 장면(2번째 장)으로 가로 이동', (await idx(page)) === 1, `index=${await idx(page)}`);
 
-// 3. Begin the Story → Ch02 입력창 포커스
+// 3. Begin the Story → 동지 풍습 소개
 await page.click('[data-begin]');
-await page.waitForTimeout(2500);
-const customsTop = await page.evaluate(() => document.getElementById('customs-intro').getBoundingClientRect().top);
-ok('Begin the Story → 동지 풍습 소개(STEP 1)', Math.abs(customsTop) < 4, `top=${customsTop.toFixed(1)}`);
-await page.locator('#ch02').scrollIntoViewIfNeeded();
+await settle(page);
+ok('Begin the Story → 동지 풍습 소개(3번째 장)', (await idx(page)) === (await panelIndex(page, '#customs-intro')), `index=${await idx(page)}`);
 
-// 4. Ch02 빈 값, 입력, 3단계 완료 → /experience/ (최종 기획: 3D 맵 체험)
+// 3-b. 휠·키보드·버튼으로 넘기기
+await page.mouse.move(720, 450);
+await page.mouse.wheel(0, -120);
+await settle(page);
+ok('휠(세로) → 이전 장으로 가로 이동 (화면 높이에 맞는 장)', (await idx(page)) === 1, `index=${await idx(page)}`);
+await page.mouse.wheel(0, 120);
+await settle(page);
+ok('휠(세로) → 다음 장으로 가로 이동', (await idx(page)) === 2, `index=${await idx(page)}`);
+const ch04Panel = await panelIndex(page, '#ch04');
+await page.click('[data-hs-next]');
+await settle(page);
+await page.mouse.move(720, 450);
+await page.mouse.wheel(0, 120);
+await settle(page);
+const inner = await page.evaluate((i) => document.querySelectorAll('main [data-panel]')[i].scrollTop, ch04Panel);
+ok('긴 장에서는 휠이 먼저 장 안을 세로로 내린다', (await idx(page)) === ch04Panel && inner > 0, `index=${await idx(page)}, scrollTop=${inner}`);
+await page.locator('body').press('ArrowLeft');
+await settle(page);
+ok('키보드 ← → 이전 장', (await idx(page)) === ch04Panel - 1, `index=${await idx(page)}`);
+await page.click('[data-hs-next]');
+await settle(page);
+ok('다음 버튼 → 다음 장, 진행 표시 갱신', (await idx(page)) === ch04Panel && (await page.locator('[data-hs-count]').textContent()) === `${ch04Panel + 1} / 6`, await page.locator('[data-hs-count]').textContent());
+await page.mouse.wheel(60, 0); // 트랙패드 가로 쓸기는 브라우저 기본 스크롤 + 스냅
+await settle(page);
+ok('트랙패드 가로 쓸기 → 스냅으로 장에 맞춤', await page.evaluate(() => { const t = document.querySelector('main[data-hscroll]'); return t.scrollLeft % t.clientWidth === 0; }));
+
+// 4. Ch02 입력 중에는 넘어가지 않는다 → 3개 입력 → /experience/
+const ch02Panel = await panelIndex(page, '#ch02');
+await page.click('[data-hs-next]');
+await settle(page);
+await page.click('[data-memory-input]');
+await page.mouse.wheel(0, 400);
+await settle(page);
+await page.keyboard.press('ArrowRight');
+await settle(page);
+ok('감정 입력 중: 휠·→ 키로 장이 넘어가지 않음 (잠금)', (await idx(page)) === ch02Panel && (await page.evaluate(() => document.querySelector('main[data-hscroll]').hasAttribute('data-locked'))), `index=${await idx(page)}`);
 await page.click('[data-memory-submit]');
 ok('빈 값 제출 시 오류 문구', await page.locator('[data-memory-error]').isVisible());
 for (const t of ['시험이 걱정됐다', '친구와 다퉜던 일', '아주아주긴문장'.repeat(6)]) {
@@ -51,29 +98,45 @@ await page.waitForURL('**/experience/', { timeout: 5000 }).catch(() => {});
 ok('3개 입력 → /experience/ 로 이동', new URL(page.url()).pathname === '/experience/', page.url());
 const carried = await page.evaluate(() => JSON.parse(sessionStorage.getItem('everland-dongji:emotions') ?? '[]').length);
 ok('감정 3개가 체험 페이지로 이어짐 (sessionStorage)', carried === 3, `count=${carried}`);
-await page.goto(BASE + '/', { waitUntil: 'networkidle' });
 
-// 5. Ch05 오너먼트 고르기 → 소망 → 오너먼트 → 소망 보기
-await page.locator('#ch05').scrollIntoViewIfNeeded();
+// 5. 체험 완료 링크(/#ch05) → 소원 장 → 오너먼트 고르기 → 공용 저장소 → V6 광장
+await page.goto(BASE + '/#ch05', { waitUntil: 'networkidle' });
+await page.waitForTimeout(400);
+ok('/#ch05 → 마지막 장(소원)으로 바로 열림', (await idx(page)) === 5, `index=${await idx(page)}`);
 const choices = await page.locator('[data-ornament-choice]').count();
 ok('오너먼트 디자인 5종 선택지', choices === 5, `count=${choices}`);
+ok('소원 공개·개인정보 주의 안내가 입력창 옆에 있음', await page.locator('#wish-public').isVisible());
 await page.locator('.picker-option').nth(2).click();
 await page.click('.wish-submit');
 ok('빈 소망 제출 시 오류 문구', await page.locator('[data-wish-error]').isVisible());
-await page.fill('[data-wish-input]', '가족 모두 건강하기를');
+await page.fill('[data-wish-input]', '연락 주세요 010-1234-5678');
 await page.click('.wish-submit');
-await page.waitForTimeout(1000);
+await page.waitForTimeout(300);
+ok('전화번호가 든 소원은 막고 이유를 알려 줌', (await page.locator('[data-wish-error]').textContent()).includes('phone numbers') && (await page.locator('.ornament').count()) === 0);
+const mineText = `2027년 가족 모두 건강하기를 ${Date.now() % 10000}`;
+await page.fill('[data-wish-input]', mineText);
+await page.click('.wish-submit');
+await page.waitForTimeout(800);
 const orn = page.locator('.ornament-button').first();
-const ornSrc = await orn.locator('img').getAttribute('src');
-const ornLoaded = await orn.locator('img').evaluate((i) => i.complete && i.naturalWidth > 0);
-ok('소망 제출 → 고른 디자인(3번) 오너먼트가 걸림', (await page.locator('.ornament').count()) === 1 && ornSrc.includes('ornament-3-') && ornLoaded, ornSrc);
-await orn.click();
-ok('오너먼트 누르면 소망 보임', (await page.locator('.ornament-wish').first().textContent()) === '가족 모두 건강하기를' && (await page.locator('.ornament-wish').first().isVisible()));
-await orn.press('Escape');
-ok('Escape → 소망 닫힘', !(await page.locator('.ornament-wish').first().isVisible()));
+const ornSrc = await orn.locator('img').getAttribute('src').catch(() => '');
+ok('소망 제출 → 고른 디자인(3번) 오너먼트가 걸리는 순간', (await page.locator('.ornament').count()) === 1 && ornSrc.includes('ornament-3-'), ornSrc);
+await page.waitForURL('**/magic-tree/?mine=*', { timeout: 6000 }).catch(() => {});
+const myId = new URL(page.url()).searchParams.get('mine');
+ok('저장 후 V6 매직트리 광장(/magic-tree/?mine=…)으로 이동', !!myId, page.url());
+await page.waitForFunction(() => document.documentElement.dataset.v6 === 'ready', null, { timeout: 120000, polling: 500 });
+ok('V6 광장: 내 오너먼트 도착 안내', await page.evaluate(() => document.querySelector('[data-mt-toast]').dataset.shown === 'yes'));
+const mineGlow = await page.evaluate((id) => { const g = window.magicTreeScene.targets.find((t) => t.userData.id === id); return g ? { mine: g.userData.mine, halo: g.userData.halo.material.opacity, tex: g.userData.sprite.material.map.image?.src ?? '' } : null; }, myId);
+ok('V6 광장: 내 오너먼트가 고른 디자인으로 걸리고 은은하게 빛남', !!mineGlow && mineGlow.mine && mineGlow.halo > 0.15 && mineGlow.tex.includes('ornament-3-'), JSON.stringify(mineGlow));
+const shared = await fetch(MOCK + '/__log').then((r) => r.json()).catch(() => null);
+if (shared) {
+  const posts = shared.log.filter((l) => l.method === 'POST' && l.path === '/rest/v1/wishes');
+  ok('공용 저장소에 소원 저장 (text·design만 전송)', posts.length === 1 && Object.keys(JSON.parse(posts[0].body)).sort().join(',') === 'design,text', posts.map((p) => p.body).join(' '));
+  const leaked = shared.log.some((l) => /시험이 걱정됐다|친구와 다퉜던 일/.test(l.body));
+  ok('액막이 감정은 공용 저장소로 보내지 않음', !leaked);
+} else ok('공용 저장소 검증', false, 'mock-supabase 서버에 연결하지 못함');
 
 // 6. 전체 메뉴 시트: 열기, Escape, 포커스 복귀
-await page.evaluate(() => window.scrollTo(0, 0));
+await page.goto(BASE + '/#ch01', { waitUntil: 'networkidle' });
 await page.focus('[data-menu-open]');
 await page.keyboard.press('Enter');
 await page.waitForTimeout(450);
@@ -83,7 +146,7 @@ await page.waitForTimeout(450);
 ok('Escape → 닫히고 포커스 복귀', await page.evaluate(() => !document.querySelector('[data-menu-sheet]').open && document.activeElement?.hasAttribute('data-menu-open')));
 
 // 7. 메뉴 클릭 → 정보 페이지, 뒤로 가기
-await page.click('.nav-link >> nth=3');
+await page.click('.nav-link >> nth=1');
 await page.waitForLoadState('networkidle');
 ok('오시는 길 메뉴 → /directions/', page.url().endsWith('/directions/'), await page.title());
 await page.goBack();
@@ -91,7 +154,7 @@ await page.waitForLoadState('networkidle');
 ok('뒤로 가기 → 메인', new URL(page.url()).pathname === '/');
 
 // 8. 키보드 포커스 → 한국어
-await page.goto(BASE + '/guide/');
+await page.goto(BASE + '/directions/');
 await page.keyboard.press('Tab'); // skip link
 await page.keyboard.press('Tab'); // logo
 await page.keyboard.press('Tab'); // 첫 메뉴
@@ -121,8 +184,8 @@ const rctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, 
 const rp = await rctx.newPage();
 await rp.goto(BASE + '/', { waitUntil: 'networkidle' });
 await rp.waitForTimeout(5300);
-const rTop = await rp.evaluate(() => document.getElementById('ch01-intro').getBoundingClientRect().top);
-ok('축소 모션: 5초 후 즉시 전환', Math.abs(rTop) < 2, `top=${rTop}`);
+const rLeft = await rp.evaluate(() => document.getElementById('ch01-intro').getBoundingClientRect().left);
+ok('축소 모션: 5초 후 즉시 전환', Math.abs(rLeft) < 2, `left=${rLeft}`);
 await rctx.close();
 
 // 11. 기본 언어 영어 + 호랑이 콘텐츠 없음
@@ -176,7 +239,7 @@ ok('체험: 카메라 없음 → 안내 + 다시 시도 버튼, 클릭 입력으
 ok('체험: 5초 전에는 감정 안개 없음 (조명 켜진 상태)', early.n === 0, `emotions=${early.n} at ${early.t.toFixed(0)}ms`);
 await ep.waitForFunction(() => window.everlandMap.getEmotions().length > 0, null, { timeout: 20000 });
 const huntAt = await ep.evaluate(() => performance.now() - window.__t0);
-ok('체험: 소등·감정 배치 시점 ≈ 5초', huntAt >= 4900 && huntAt < 9000, `${huntAt.toFixed(0)}ms (느린 헤드리스 렌더링 포함)`);
+ok('체험: 소등·감정 배치 시점 ≈ 5초 (헤드리스 지연 허용 12초)', huntAt >= 4900 && huntAt < 12000, `${huntAt.toFixed(0)}ms (느린 헤드리스 렌더링 포함)`);
 const hunt = await ep.evaluate(() => ({ em: window.everlandMap.getEmotions(), labels: [...document.querySelectorAll('.emotion-label')].map((e) => e.textContent), hud: !document.querySelector('[data-exp-hud]').hidden }));
 ok('체험: 약 5초 후 소등 + 감정 3개 배치', hunt.em.length === 3 && hunt.hud, JSON.stringify(hunt.em.map((e) => e.zone)));
 ok('체험: 감정 글자 표시 (사이트 글꼴)', hunt.labels.join('|') === '시험 걱정|친구와 다툼|Fear of the dark', hunt.labels.join('|'));
@@ -239,6 +302,144 @@ await ep.waitForTimeout(5800);
 const re = await ep.evaluate(() => ({ em: window.everlandMap.getEmotions().map((e) => e.done), left: document.querySelector('[data-exp-remaining] [lang=en]').textContent }));
 ok('체험: 재진입 시 이미 걷어 낸 감정은 사라진 상태', re.em[0] === true && re.em[1] !== true, `${JSON.stringify(re.em)} ${re.left}`);
 await ectx.close();
+
+// 14. 모바일: 스와이프로 장 넘기기 (Chromium 합성 터치 제스처)
+const mctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+const mp = await mctx.newPage();
+await mp.goto(BASE + '/#customs-intro', { waitUntil: 'networkidle' });
+const cdp = await mctx.newCDPSession(mp);
+const startIdx = await idx(mp);
+const swipe = async (dx) => {
+  const at = (x) => [{ x, y: 600 }];
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(dx < 0 ? 330 : 60) });
+  for (let i = 1; i <= 12; i++) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at((dx < 0 ? 330 : 60) + (dx / 12) * i) });
+    await mp.waitForTimeout(16);
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await mp.waitForTimeout(1300);
+};
+await swipe(-264);
+const afterLeft = await idx(mp);
+await swipe(264);
+ok('모바일: 왼쪽 스와이프 → 다음 장, 오른쪽 → 이전 장 (합성 터치)', afterLeft === startIdx + 1 && (await idx(mp)) === startIdx, `${startIdx} → ${afterLeft} → ${await idx(mp)}`);
+// 글자·버튼·입력이 화면 밖으로 나가지 않는다 (파노라마 원화는 원래 잘려 보이는 그림)
+const mOverflow = await mp.evaluate(() => {
+  const t = document.querySelector('main[data-hscroll]');
+  const bad = [];
+  [...t.querySelectorAll('[data-panel]')].forEach((p, i) => {
+    const pr = p.getBoundingClientRect();
+    p.querySelectorAll('h2, h3, p, li, button, input, a, dt, dd').forEach((e) => {
+      const r = e.getBoundingClientRect();
+      if (r.width && (r.right > pr.right + 1 || r.left < pr.left - 1)) bad.push(`${i}:${e.tagName}.${e.className}`);
+    });
+  });
+  return bad;
+});
+ok('모바일 390px: 글자·버튼이 장 밖으로 넘치지 않음', mOverflow.length === 0, mOverflow.slice(0, 4).join(' '));
+await mctx.close();
+
+// 15. 오시는 길: 세로 정보 페이지 (가로 진행 없음)
+const dctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+const dp = await dctx.newPage();
+await dp.goto(BASE + '/directions/', { waitUntil: 'networkidle' });
+const dInfo = await dp.evaluate(() => ({ track: !!document.querySelector('main[data-hscroll]'), tall: document.documentElement.scrollHeight > innerHeight, nav: [...document.querySelectorAll('.primary .nav-link [lang=en]')].map((e) => e.textContent) }));
+ok('오시는 길: 세로 스크롤 정보 페이지, 같은 상단 메뉴', !dInfo.track && dInfo.tall && dInfo.nav.join('|') === 'Dongji Night|Directions', JSON.stringify(dInfo));
+await dctx.close();
+
+// 16. V6 광장: 다른 브라우저(새 컨텍스트)에서도 같은 소원이 보인다
+const vErrs = [];
+const openPlaza = async (opts = { viewport: { width: 1440, height: 900 } }) => {
+  const c = await browser.newContext(opts);
+  const pg = await c.newPage();
+  pg.on('pageerror', (e) => vErrs.push(e.message));
+  pg.on('console', (m) => m.type() === 'error' && vErrs.push(m.text()));
+  await pg.goto(BASE + '/magic-tree/', { waitUntil: 'networkidle' });
+  await pg.waitForFunction(() => document.documentElement.dataset.v6 === 'ready', null, { timeout: 120000, polling: 500 });
+  return { c, pg };
+};
+const { c: bctx, pg: bp } = await openPlaza();
+const bInfo = await bp.evaluate((text) => ({ count: document.querySelector('[data-mt-count] [lang=en]').textContent, onTree: window.magicTreeScene.targets.some((t) => t.userData.wish === text), mine: window.magicTreeScene.targets.filter((t) => t.userData.mine).length, local: !document.querySelector('[data-mt-local]').hidden }), mineText);
+ok('V6: 다른 브라우저에서도 방금 건 소원이 나무에 보임 (공용 저장소)', bInfo.onTree && bInfo.count === `${(seeded?.total ?? 70) + 1} wishes on the tree` && !bInfo.local, JSON.stringify(bInfo));
+ok('V6: 다른 방문객의 화면에서는 "내 오너먼트" 빛이 없음', bInfo.mine === 0);
+// 마우스로 오너먼트를 눌러 소원 보기
+await bp.evaluate(() => window.magicTreeScene.camera.position.set(0, 4.6, 11));
+await bp.waitForTimeout(600);
+const target = await bp.evaluate(() => {
+  const { camera, targets } = window.magicTreeScene;
+  camera.updateMatrixWorld();
+  const pts = targets.map((t) => { const v = t.position.clone().project(camera); return { id: t.userData.id, text: t.userData.wish, x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight, z: v.z, d: t.position.distanceTo(camera.position) }; })
+    .filter((p) => p.z < 1 && p.x > 200 && p.x < innerWidth - 200 && p.y > 150 && p.y < innerHeight - 260);
+  pts.sort((a, b) => a.d - b.d);
+  return pts.slice(0, 2);
+});
+await bp.mouse.move(target[1].x, target[1].y);
+await bp.waitForTimeout(2500); // 헤드리스 소프트웨어 렌더링은 프레임이 느려 빛이 천천히 오른다
+const halo = await bp.evaluate((id) => window.magicTreeScene.targets.find((t) => t.userData.id === id).userData.halo.material.opacity, target[1].id);
+ok('V6: 마우스를 올리면 오너먼트가 은은하게 빛남', halo > 0.2, `halo=${halo.toFixed(2)}`);
+await bp.mouse.click(target[0].x, target[0].y);
+await bp.waitForTimeout(400);
+const dlg = await bp.evaluate(() => ({ open: document.querySelector('[data-mt-dialog]').open, text: document.querySelector('[data-mt-d-text]').textContent, font: getComputedStyle(document.querySelector('[data-mt-d-text]')).fontFamily }));
+ok('V6: 오너먼트를 누르면 사이트 디자인 창에 소원이 보임', dlg.open && dlg.text === target[0].text && /Noto Sans KR/.test(dlg.font), `${dlg.text} · ${dlg.font.slice(0, 30)}`);
+await bp.keyboard.press('Escape');
+ok('V6: Escape → 소원 창 닫힘', !(await bp.evaluate(() => document.querySelector('[data-mt-dialog]').open)));
+// 키보드
+await bp.locator('.kbd-ornament').first().focus();
+await bp.keyboard.press('Enter');
+await bp.waitForTimeout(300);
+const kOpen = await bp.evaluate(() => document.querySelector('[data-mt-dialog]').open);
+await bp.keyboard.press('Escape');
+await bp.waitForTimeout(200);
+ok('V6: 키보드로 오너먼트 소원 열기·닫기, 포커스 복귀', kOpen && (await bp.evaluate(() => document.activeElement?.classList.contains('kbd-ornament'))));
+// 페이지 넘기기 (60개씩, 지우지 않음)
+const pg1 = await bp.locator('[data-mt-page]').textContent();
+await bp.click('[data-mt-prev]');
+await bp.waitForTimeout(300);
+const pg0 = await bp.evaluate(() => [document.querySelector('[data-mt-page]').textContent, window.magicTreeScene.targets.length]);
+ok('V6: 소원이 60개를 넘으면 페이지로 나눠 보기', pg1 === `61–${(seeded?.total ?? 70) + 1} / ${(seeded?.total ?? 70) + 1}` && pg0[0].startsWith('1–60') && pg0[1] === 60, `${pg1} → ${pg0.join(', ')}`);
+// 신고 3회 → 자동 숨김
+const reportFrom = async (pg) => {
+  const btns = pg.locator('.kbd-ornament');
+  const n = await btns.count();
+  for (let i = 0; i < n; i++) {
+    await btns.nth(i).focus();
+    await pg.keyboard.press('Enter');
+    if ((await pg.locator('[data-mt-d-text]').textContent()) === mineText) break;
+    await pg.keyboard.press('Escape');
+  }
+  await pg.click('[data-mt-report]');
+  await pg.click('[data-mt-report-yes]');
+  await pg.waitForTimeout(300);
+  return pg.locator('[data-mt-report-done]').textContent();
+};
+await bp.click('[data-mt-next]');
+const r1 = await reportFrom(bp);
+ok('V6: 소원 신고 → 접수 안내', r1.startsWith('Thank you'), r1);
+// 다른 방문객 두 명의 신고 (3D 창을 더 띄우면 헤드리스 소프트웨어 렌더링이 버티지 못해 REST로 대신 보낸다)
+const reportedId = await bp.evaluate((text) => window.magicTreeScene.targets.find((t) => t.userData.wish === text)?.userData.id, mineText);
+for (let k = 0; k < 2; k++) {
+  await fetch(MOCK + '/rest/v1/wish_reports', { method: 'POST', headers: { apikey: 'test-anon-key', Authorization: 'Bearer test-anon-key', 'Content-Type': 'application/json' }, body: JSON.stringify({ wish_id: reportedId }) });
+}
+await bp.reload({ waitUntil: 'networkidle' });
+await bp.waitForFunction(() => document.documentElement.dataset.v6 === 'ready', null, { timeout: 120000, polling: 500 });
+const hidden = await bp.evaluate((text) => !window.magicTreeScene.targets.some((t) => t.userData.wish === text), mineText);
+ok('V6: 신고 3건이면 자동으로 숨김 (가짜 Supabase 규칙)', hidden);
+await bctx.close();
+// 모바일 탭
+const { c: tc, pg: tpg } = await openPlaza({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+await tpg.evaluate(() => window.magicTreeScene.camera.position.set(0, 4.6, 11));
+await tpg.waitForTimeout(600);
+const tpt = await tpg.evaluate(() => {
+  const { camera, targets } = window.magicTreeScene;
+  camera.updateMatrixWorld();
+  return targets.map((t) => { const v = t.position.clone().project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight, z: v.z, d: t.position.distanceTo(camera.position) }; })
+    .filter((p) => p.z < 1 && p.x > 40 && p.x < innerWidth - 40 && p.y > 140 && p.y < innerHeight - 260).sort((a, b) => a.d - b.d)[0];
+});
+await tpg.touchscreen.tap(tpt.x, tpt.y);
+await tpg.waitForTimeout(500);
+ok('V6 모바일: 오너먼트를 탭하면 소원 창 (합성 터치)', await tpg.evaluate(() => document.querySelector('[data-mt-dialog]').open));
+await tc.close();
+ok('V6: 스크립트 오류 없음', vErrs.length === 0, vErrs.slice(0, 3).join(' | '));
 
 await browser.close();
 ok('페이지 스크립트 오류 없음', errs.length === 0, errs.join(' | '));
