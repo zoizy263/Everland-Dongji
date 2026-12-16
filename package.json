@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "preview": "astro preview"
+    "preview": "astro preview",
+    "test": "node --test tests/*.test.ts"
   },
   "dependencies": {
     "@fontsource/arapey": "^5.3.1",
@@ -16,7 +17,9 @@
     "@fontsource/noto-sans-kr": "^5.3.2",
     "@fontsource/roboto-mono": "^5.3.1",
     "@fontsource/yaldevi": "^5.3.1",
-    "astro": "^7.4.14"
+    "@mediapipe/tasks-vision": "^1.4.0",
+    "astro": "^7.4.14",
+    "three": "^0.170.0"
   },
   "engines": {
     "node": ">=22.23.4"

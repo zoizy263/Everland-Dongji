@@ -115,7 +115,7 @@ h3 {
   transform: none;
 }
 
-/* ---------- 한국어 / 영어 겹침 (CLAUDE.md 10.2) ----------
+/* ---------- 영어 / 한국어 겹침 (2026-12-16 최종 기획: 기본 영어, 전환 시 한국어) ----------
    두 언어를 같은 칸에 겹친다. 칸 크기는 더 큰 쪽이 정하므로 전환해도 레이아웃이 움직이지 않는다.
    시각적으로 숨긴 쪽도 스크린리더에는 lang 속성과 함께 읽힌다. */
 .bi {
@@ -134,47 +134,47 @@ h3 {
     transform var(--dur-ui) var(--ease-out);
 }
 
-.bi > [lang='en'] {
+.bi > [lang='ko'] {
   opacity: 0;
   transform: translateY(0.35em);
 }
 
-.bi[data-lang='en'] > [lang='ko'] {
+.bi[data-lang='ko'] > [lang='en'] {
   opacity: 0;
   transform: translateY(-0.35em);
   transition-duration: var(--dur-ui-out);
 }
 
-.bi[data-lang='en'] > [lang='en'] {
+.bi[data-lang='ko'] > [lang='ko'] {
   opacity: 1;
   transform: none;
 }
 
-/* 마우스: 호버로 전환 (근접 감지는 스크립트가 data-lang으로 더한다) */
+/* 마우스: 호버로 한국어 전환 (근접 감지는 스크립트가 data-lang='ko'로 더한다) */
 @media (hover: hover) and (pointer: fine) {
-  .bi-host:hover .bi:not([data-lock]) > [lang='ko'],
-  .bi.bi-self:hover > [lang='ko'] {
+  .bi-host:hover .bi:not([data-lock]) > [lang='en'],
+  .bi.bi-self:hover > [lang='en'] {
     opacity: 0;
     transform: translateY(-0.35em);
     transition-duration: var(--dur-ui-out);
   }
 
-  .bi-host:hover .bi:not([data-lock]) > [lang='en'],
-  .bi.bi-self:hover > [lang='en'] {
+  .bi-host:hover .bi:not([data-lock]) > [lang='ko'],
+  .bi.bi-self:hover > [lang='ko'] {
     opacity: 1;
     transform: none;
   }
 }
 
-/* 키보드: 포커스로 전환 */
-.bi-host:focus-visible .bi > [lang='ko'],
-.bi-host:has(:focus-visible) .bi > [lang='ko'] {
+/* 키보드: 포커스로 한국어 전환 */
+.bi-host:focus-visible .bi > [lang='en'],
+.bi-host:has(:focus-visible) .bi > [lang='en'] {
   opacity: 0;
   transform: translateY(-0.35em);
 }
 
-.bi-host:focus-visible .bi > [lang='en'],
-.bi-host:has(:focus-visible) .bi > [lang='en'] {
+.bi-host:focus-visible .bi > [lang='ko'],
+.bi-host:has(:focus-visible) .bi > [lang='ko'] {
   opacity: 1;
   transform: none;
 }

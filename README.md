@@ -14,20 +14,31 @@ npm install
 npm run dev
 ```
 
-브라우저에서 http://localhost:4321 을 엽니다.
+브라우저에서 http://localhost:4321 을 엽니다. 3D 체험은 http://localhost:4321/experience/ 입니다(감정 입력을 마치면 자동으로 이동).
+손 인식은 카메라 권한이 필요하며 `localhost` 또는 HTTPS에서만 동작합니다. 카메라가 없으면 마우스·터치·스페이스 키로 진행합니다.
 
 | 명령 | 설명 |
 |---|---|
 | `npm run dev` | 개발 서버 (http://localhost:4321) |
 | `npm run build` | 정적 사이트를 `dist/`에 빌드 |
 | `npm run preview` | 빌드 결과 미리보기 |
+| `npm test` | 체험 모듈(감정·팥·손동작·진행) 단위 테스트 |
+| `node scripts/verify/interactions.mjs` | 동작 검증 (먼저 `npm run build && npm run preview -- --port 4321 --host 127.0.0.1`) |
+
+## 배포
+
+`npm run build`로 만든 `dist/` 폴더는 정적 파일이라 GitHub Pages, Netlify, Vercel 등 정적 호스팅에 그대로 올릴 수 있습니다. 카메라 사용 때문에 **HTTPS**로 배포해야 합니다. MediaPipe WASM과 모델(약 22MB)이 `dist/mediapipe/`에 함께 들어갑니다.
 
 ## 구성
 
-- `src/pages/` — 메인 체험(`/`)과 정보 페이지(`/animals/`, `/attractions/`, `/guide/`, `/directions/`)
+- `src/pages/` — 메인(`/`), 3D 체험(`/experience/`), 정보 페이지(`/animals/`, `/attractions/`, `/guide/`, `/directions/`)
 - `src/components/` — 헤더, 푸터, 2개 국어 텍스트(`Bi`), 챕터 Ch01–Ch05, 정보 페이지 틀
 - `src/styles/` — 디자인 토큰과 전역 스타일
 - `src/scripts/` — 메뉴 언어 전환, 챕터 진행 스크립트
+- `src/v7/main.js` — everland-v7 3D 맵(원본과 같고 연결용으로 3군데만 수정)
+- `src/experience/` — 3D 체험(감정 보관, 팥 발사·충돌, 손 인식, 손동작 판정, 구역 점등 진행, 실행 `run.ts`). 통합 기록은 `docs/FINAL_INTEGRATION.md`
+- `public/mediapipe/` — 손 인식 WASM과 모델(외부 CDN 없이 직접 제공), `public/audio/` — 배경 음악
+- `v7/`, 루트의 이미지·음원 — 사용자가 올린 원본 자료(`assets/`와 중복, 보존)
 - `public/images/` — 화면에 쓰는 가공 이미지(WebP)
 - `assets/figma/` — Figma에서 받은 원본 이미지 (`scripts/assets/prepare_images.py`로 `public/images/` 재생성)
 - `scripts/verify/` — Playwright 검증 스크립트(선택, 전역 Playwright 필요)
@@ -35,4 +46,4 @@ npm run dev
 
 ## 개인정보
 
-입력한 기억과 소망은 브라우저 안에서만 쓰이며 저장하거나 외부로 전송하지 않습니다. 분석 도구나 서드파티 스크립트는 없습니다. 폰트는 npm 패키지(@fontsource)로 직접 호스팅합니다.
+입력한 기억은 현재 브라우저 탭의 sessionStorage에만 보관되고(탭을 닫으면 삭제), 소망과 함께 외부로 전송하지 않습니다. 카메라 영상은 브라우저 안에서 손 위치만 읽고 전송·저장하지 않으며, 페이지를 떠나면 카메라를 끕니다. 분석 도구나 서드파티 스크립트는 없습니다. 폰트는 npm 패키지(@fontsource)로 직접 호스팅합니다.

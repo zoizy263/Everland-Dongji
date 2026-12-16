@@ -103,7 +103,7 @@ idx = np.random.default_rng(0).choice(983 * 1920, 200000, replace=False)
 k = keep.reshape(-1)[idx][:, None]
 X = np.hstack([pr.reshape(-1, 3)[idx] * k, k])
 M5, *_ = np.linalg.lstsq(X, arr(f5).reshape(-1, 3)[idx], rcond=None)
-save(apply_matrix(park, M5), "ch03-park-dark", [2172, 1440, 960])
+# 2026-12-16: ch03-park-dark(호랑이 2D 정화용)는 3D 체험으로 바뀌어 더 이상 만들지 않는다.
 save(park, "ch03-park-bright", [2172, 1440, 960])  # 어둠이 걷힌 뒤 드러나는 원래 색
 
 # ---------- 3. 자개 매직트리 (Figma 16:62, 프레임 8) ----------

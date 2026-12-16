@@ -29,14 +29,14 @@ const tree = { base: '/images/ch05-magic-tree', widths: [960, 1280, 1672], w: 16
 export const INFO: Record<string, InfoPage> = {
   animals: {
     slug: 'animals',
-    ko: { title: '동물 이야기', lede: '동지의 밤에 나타난 호랑이처럼, 에버랜드에는 가까이에서 만날 수 있는 동물들이 살고 있습니다.' },
-    en: { title: 'Meet the Animals', lede: 'Like the tiger that appeared on the longest night, many animals live at Everland, close enough to meet.' },
+    ko: { title: '동물 이야기', lede: '에버랜드에는 가까이에서 만날 수 있는 동물들이 살고 있습니다.' },
+    en: { title: 'Meet the Animals', lede: 'Many animals live at Everland, close enough to meet.' },
     image: { ...park, position: '78% 40%', alt: '자개빛으로 빛나는 보석나무와 그 아래의 정원' },
     sections: [
       {
         id: 'safari',
-        ko: { h: '사파리월드', p: ['차를 타고 호랑이, 사자, 곰 같은 맹수들이 사는 곳을 가까이 지나가는 사파리 투어입니다. 이 이야기 속 수호신 호랑이도 이곳에서 왔습니다.'] },
-        en: { h: 'Safari World', p: ['A ride through the home of big animals such as tigers, lions and bears, seen up close from a vehicle. The guardian tiger in this story comes from here.'] },
+        ko: { h: '사파리월드', p: ['차를 타고 호랑이, 사자, 곰 같은 맹수들이 사는 곳을 가까이 지나가는 사파리 투어입니다.'] },
+        en: { h: 'Safari World', p: ['A ride through the home of big animals such as tigers, lions and bears, seen up close from a vehicle.'] },
       },
       {
         id: 'lost-valley',

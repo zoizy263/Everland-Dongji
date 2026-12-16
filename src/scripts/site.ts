@@ -1,7 +1,7 @@
 /**
  * 모든 페이지 공통 스크립트 (약 2KB)
- * 1) 메뉴 근접 전환: 마우스가 항목 40px 안으로 오면 영어, 64px 밖으로 나가면 한국어 (INTERACTION_PLAN 5.2)
- * 2) 터치: 누르는 순간 영어. 본문 블록(.bi-host[data-bi-tap])은 탭할 때마다 언어를 바꾼다
+ * 1) 메뉴 근접 전환: 기본은 영어. 마우스가 항목 40px 안으로 오면 한국어, 64px 밖으로 나가면 영어 (INTERACTION_PLAN 5.2)
+ * 2) 터치: 누르는 순간 한국어. 본문 블록(.bi-host[data-bi-tap])은 탭할 때마다 언어를 바꾼다
  * 3) 전체 메뉴 시트: <dialog> 열기/닫기, 닫으면 포커스가 버튼으로 돌아간다(dialog 기본 동작)
  * 4) 히어로를 지나면 메뉴 바탕을 깐다
  */
@@ -10,9 +10,10 @@ const ENTER = 40;
 const EXIT = 64;
 const fine = window.matchMedia('(hover: hover) and (pointer: fine)');
 
+/* 기본 언어는 영어다(2026-12-16 최종 기획). 'ko'면 한국어로 바꾸고, 'en'이면 기본으로 되돌린다. */
 function setLang(host: Element, lang: 'ko' | 'en') {
   host.querySelectorAll<HTMLElement>('[data-bi]').forEach((el) => {
-    if (lang === 'en') el.dataset.lang = 'en';
+    if (lang === 'ko') el.dataset.lang = 'ko';
     else delete el.dataset.lang;
   });
 }
@@ -38,7 +39,7 @@ function updateNear() {
     const now = was ? d < EXIT : d < ENTER;
     if (now !== was) {
       nearState.set(link, now);
-      setLang(link, now ? 'en' : 'ko');
+      setLang(link, now ? 'ko' : 'en');
     }
   }
 }
@@ -71,8 +72,8 @@ document.addEventListener(
     if (e.pointerType === 'mouse') return;
     const link = (e.target as Element).closest<HTMLElement>('[data-near]');
     if (link) {
-      setLang(link, 'en');
-      window.setTimeout(() => setLang(link, 'ko'), 900);
+      setLang(link, 'ko');
+      window.setTimeout(() => setLang(link, 'en'), 900);
     }
   },
   { passive: true },
@@ -82,9 +83,9 @@ document.addEventListener('click', (e) => {
   const host = (e.target as Element).closest<HTMLElement>('[data-bi-tap]');
   if (!host || fine.matches) return;
   if ((e.target as Element).closest('a, button, input, textarea, label')) return;
-  const toEn = host.dataset.shown !== 'en';
-  host.dataset.shown = toEn ? 'en' : 'ko';
-  setLang(host, toEn ? 'en' : 'ko');
+  const toKo = host.dataset.shown !== 'ko';
+  host.dataset.shown = toKo ? 'ko' : 'en';
+  setLang(host, toKo ? 'ko' : 'en');
 });
 
 /* ---------- 3. 전체 메뉴 시트 ---------- */

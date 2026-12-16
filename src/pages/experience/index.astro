@@ -1,0 +1,228 @@
+---
+/**
+ * 3D 액막이 체험 — 최종 기획 STEP 3–6 · 신규 디자인(사용자 확인 필요)
+ * everland-v7 맵(src/v7/main.js)이 화면 전체를 쓴다. V7에서 지운 표지판, 왼쪽 위 정보 UI, 테스트 버튼은 다시 넣지 않는다.
+ * 이 페이지의 UI는 입장 안내(시작 전), 아래쪽 진행 표시, 완료 안내뿐이다. 모두 기존 디자인 시스템(알약 버튼, Yaldevi/Noto Sans KR)을 쓴다.
+ */
+import Base from '../../layouts/Base.astro';
+import Bi from '../../components/Bi.astro';
+import { DISCLAIMER } from '../../data/site';
+---
+<Base
+  title="Clearing the Dark · Everland — The Longest Night"
+  description="어두워진 겨울 에버랜드를 걸으며 손동작으로 붉은 팥을 뿌려 기억을 걷어 내는 3D 체험 (학업 목적 프로토타입)"
+  bare
+>
+  <h1 class="visually-hidden">Clearing the Dark with Red Beans · 팥으로 어둠을 걷어내다</h1>
+
+  <div class="labels" data-exp-labels aria-hidden="true"></div>
+  <span class="hand-dot" data-exp-hand hidden aria-hidden="true"></span>
+
+  <section class="intro" data-exp-intro aria-labelledby="exp-title">
+    <div class="intro-card">
+      <div class="bi-host" tabindex="0" data-bi-tap>
+        <h2 class="intro-title" id="exp-title"><Bi ko="팥으로 어둠을 걷어내다" en="Clearing the Dark with Red Beans" /></h2>
+        <Bi
+          as="p"
+          block
+          class="intro-lede"
+          en="Everland is glowing on the longest night. Soon the lights will go out and the memories you let go will drift in the dark. Find them and scatter red beans to bring the light back."
+          ko="가장 긴 밤, 에버랜드가 빛나고 있습니다. 곧 불이 꺼지고 당신이 내려놓은 기억이 어둠 속을 떠돕니다. 기억을 찾아 붉은 팥을 뿌려 빛을 되돌려 주세요."
+        />
+      </div>
+      <ul class="howto bi-host" tabindex="0" data-bi-tap>
+        <li><Bi en="W A S D to walk · drag to look around · scroll to zoom" ko="W A S D로 걷기 · 끌어서 둘러보기 · 휠로 확대" /></li>
+        <li><Bi en="Open your hand and swing it toward the camera to throw beans" ko="카메라를 향해 손을 펴고 휘두르면 팥이 날아갑니다" /></li>
+        <li><Bi en="No camera? Click, tap or press Space to throw" ko="카메라가 없으면 클릭, 탭, 스페이스 키로 던지세요" /></li>
+      </ul>
+      <div class="intro-actions">
+        <button class="pill" type="button" data-start-camera>Start with hand gestures</button>
+        <button class="text-button" type="button" data-start-mouse>Start with mouse or touch</button>
+      </div>
+      <p class="intro-privacy">
+        The camera image is analysed only in this browser. It is never sent or saved, and the camera turns off when you leave.
+        <span lang="ko">카메라 영상은 이 브라우저 안에서만 분석하며 전송하거나 저장하지 않습니다. 페이지를 떠나면 카메라가 꺼집니다.</span>
+      </p>
+      <p class="intro-disclaimer">{DISCLAIMER.en}</p>
+    </div>
+  </section>
+
+  <div class="hud" data-exp-hud hidden>
+    <p class="remaining bi bi-self" data-exp-remaining data-bi aria-live="polite"><span lang="en"></span><span lang="ko"></span></p>
+    <p class="notice" data-exp-notice role="status" hidden>
+      Camera unavailable. Click, tap or press Space to throw beans.
+      <span lang="ko">카메라를 쓸 수 없습니다. 클릭, 탭, 스페이스 키로 팥을 던지세요.</span>
+    </p>
+    <div class="hud-actions">
+      <button class="text-button" type="button" data-exp-camera-toggle hidden>Use camera</button>
+      <button class="text-button" type="button" data-exp-music-toggle aria-pressed="false">Music</button>
+      <a class="text-button" href="/#ch05">Skip to the Magic Tree</a>
+    </div>
+  </div>
+
+  <figure class="cam" hidden>
+    <video data-exp-video playsinline muted width="160" height="120"></video>
+    <figcaption>Hand camera · 손 인식 카메라</figcaption>
+  </figure>
+
+  <section class="done" data-exp-done hidden aria-labelledby="done-title" role="dialog" aria-modal="false">
+    <div class="bi-host" tabindex="-1" data-bi-tap>
+      <h2 class="done-title" id="done-title"><Bi en="Everland shines again" ko="에버랜드가 다시 빛납니다" /></h2>
+      <Bi
+        as="p"
+        block
+        class="done-lede"
+        en="The darkness has lifted. Now hang a wish for the new year on the Magic Tree."
+        ko="어둠이 걷혔습니다. 이제 매직트리에 새해의 소망을 걸어 주세요."
+      />
+    </div>
+    <a class="pill" href="/#ch05">To the Magic Tree →</a>
+  </section>
+
+  <audio data-exp-music src="/audio/mp-starfield.mp3" loop preload="none"></audio>
+
+  <script>
+    import '../../experience/run.ts';
+  </script>
+</Base>
+
+<style>
+  :global(html:has(body.is-bare)),
+  :global(body.is-bare) {
+    height: 100%;
+    overflow: hidden;
+    background: #101b2a; /* V7 index.html 배경 */
+  }
+  :global(canvas.v7-canvas) {
+    display: block;
+    position: fixed;
+    inset: 0;
+    touch-action: none;
+  }
+
+  .labels { position: fixed; inset: 0; pointer-events: none; z-index: 2; }
+  .labels :global(.emotion-label) {
+    position: absolute;
+    left: 0;
+    top: 0;
+    margin: 0;
+    max-width: 18rem;
+    padding: 0.25rem 0.75rem;
+    font-family: var(--font-body);
+    font-size: clamp(0.95rem, 1.2vw, 1.15rem);
+    line-height: 1.45;
+    text-align: center;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+    color: var(--pearl-50);
+    text-shadow: 0 0 6px rgb(5 7 12 / 0.95), 0 1px 2px rgb(5 7 12 / 0.95);
+    opacity: 0;
+    will-change: transform;
+  }
+
+  .hand-dot {
+    position: fixed;
+    left: -9px;
+    top: -9px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2px solid var(--gold-300);
+    background: rgb(196 87 75 / 0.55);
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  .intro {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    display: grid;
+    place-items: center;
+    padding: var(--space-5);
+    background: linear-gradient(180deg, rgb(12 14 28 / 0.2), rgb(12 14 28 / 0.82) 55%);
+    overflow-y: auto;
+  }
+  .intro-card {
+    max-width: 44rem;
+    display: grid;
+    gap: var(--space-5);
+    text-align: center;
+    color: var(--text-strong);
+  }
+  .intro-title {
+    font-family: var(--font-story-en);
+    font-weight: 600;
+    font-size: clamp(2rem, 4.2vw, 3.6rem);
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+  .intro-title :global([lang='ko']) { font-family: var(--font-story-ko); font-weight: 700; letter-spacing: -0.02em; }
+  .intro :global(.intro-lede) { margin-top: var(--space-4); font-family: var(--font-ui); font-size: 1.125rem; line-height: 1.65; color: var(--text); }
+  .intro :global(.intro-lede [lang='ko']) { font-family: var(--font-body); }
+  .howto { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-2); font-family: var(--font-ui); color: var(--text-muted); font-size: 0.95rem; }
+  .intro-actions { display: flex; flex-wrap: wrap; gap: var(--space-4); justify-content: center; align-items: center; }
+  .intro-privacy, .intro-disclaimer { font-family: var(--font-ui); font-size: 0.8125rem; line-height: 1.6; color: var(--text-muted); max-width: 65ch; margin-inline: auto; }
+  .intro-privacy span { display: block; font-family: var(--font-body); }
+
+  .hud {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 4;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-5);
+    padding: var(--space-4) max(var(--gutter), env(safe-area-inset-right)) max(var(--space-4), env(safe-area-inset-bottom)) max(var(--gutter), env(safe-area-inset-left));
+    background: linear-gradient(0deg, rgb(12 14 28 / 0.75), rgb(12 14 28 / 0));
+    color: var(--text-strong);
+    pointer-events: none;
+  }
+  .hud > * { pointer-events: auto; }
+  .remaining { margin: 0; font-family: var(--font-story-en); font-weight: 600; font-size: clamp(1.1rem, 1.6vw, 1.5rem); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+  .remaining [lang='ko'] { font-family: var(--font-story-ko); font-weight: 500; }
+  .notice { margin: 0; font-family: var(--font-ui); font-size: 0.875rem; color: var(--gold-300); }
+  .notice span { display: block; font-family: var(--font-body); }
+  .hud-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+  .hud-actions .text-button { color: var(--text); }
+  .hud-actions [aria-pressed='true'] { color: var(--gold-300); }
+
+  .cam {
+    position: fixed;
+    right: max(var(--gutter), env(safe-area-inset-right));
+    bottom: 5.5rem;
+    z-index: 4;
+    margin: 0;
+    display: grid;
+    gap: var(--space-1);
+    justify-items: end;
+  }
+  .cam video { width: 160px; height: 120px; object-fit: cover; transform: scaleX(-1); border-radius: 8px; border: 1px solid var(--line); background: var(--night-900); }
+  .cam figcaption { font-family: var(--font-ui); font-size: 0.75rem; color: var(--text-muted); }
+
+  .done {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 6;
+    display: grid;
+    justify-items: center;
+    gap: var(--space-5);
+    padding: var(--space-8) var(--gutter) max(var(--space-7), env(safe-area-inset-bottom));
+    text-align: center;
+    color: var(--text-strong);
+    background: linear-gradient(0deg, rgb(12 14 28 / 0.9) 40%, rgb(12 14 28 / 0));
+  }
+  .done[hidden] { display: none; }
+  .done-title { font-family: var(--font-story-en); font-weight: 600; font-size: clamp(2rem, 4vw, 3.4rem); letter-spacing: -0.03em; line-height: 1.1; }
+  .done-title :global([lang='ko']) { font-family: var(--font-story-ko); font-weight: 700; }
+  .done :global(.done-lede) { margin-top: var(--space-3); font-family: var(--font-ui); font-size: 1.125rem; color: var(--text); }
+  .done :global(.done-lede [lang='ko']) { font-family: var(--font-body); }
+  @media (prefers-reduced-motion: no-preference) {
+    .done:not([hidden]) { animation: done-in var(--dur-scene) var(--ease-out); }
+  }
+  @keyframes done-in { from { opacity: 0; transform: translateY(1.5rem); } }
+</style>
